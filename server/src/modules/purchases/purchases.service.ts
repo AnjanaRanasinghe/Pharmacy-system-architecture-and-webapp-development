@@ -12,6 +12,7 @@ interface NewProductInput {
 interface ProductUpdatesInput {
   name?: string;
   brand?: string;
+  categoryId?: string;
   reorderLevel?: number;
 }
 

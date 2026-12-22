@@ -7,12 +7,15 @@ import {
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { CategoryCombobox } from "@/components/categories/category-combobox";
+import { Category } from "@/types/category";
 import { formatCurrency } from "@/lib/utils/currency";
 import { useFieldChainNav } from "@/hooks/use-field-chain-nav";
 
 export interface EditableItemFields {
   name: string;
   brand: string;
+  categoryId: string;
   reorderLevel: number;
   batchNumber: string;
   expiryDate: string;
@@ -26,11 +29,16 @@ interface EditPurchaseItemDialogProps {
   onOpenChange: (open: boolean) => void;
   item: EditableItemFields | null;
   onSave: (fields: EditableItemFields) => void;
+  categories: Category[];
+  onCreateCategory: (name: string) => Promise<{ id: string }>;
 }
 
-export function EditPurchaseItemDialog({ open, onOpenChange, item, onSave }: EditPurchaseItemDialogProps) {
+export function EditPurchaseItemDialog({
+  open, onOpenChange, item, onSave, categories, onCreateCategory,
+}: EditPurchaseItemDialogProps) {
   const [name, setName] = useState("");
   const [brand, setBrand] = useState("");
+  const [categoryId, setCategoryId] = useState("");
   const [reorderLevel, setReorderLevel] = useState("20");
   const [batchNumber, setBatchNumber] = useState("");
   const [expiryDate, setExpiryDate] = useState("");
@@ -60,6 +68,7 @@ export function EditPurchaseItemDialog({ open, onOpenChange, item, onSave }: Edi
     if (!open || !item) return;
     setName(item.name);
     setBrand(item.brand);
+    setCategoryId(item.categoryId);
     setReorderLevel(String(item.reorderLevel ?? 20));
     setBatchNumber(item.batchNumber);
     setExpiryDate(item.expiryDate);
@@ -90,13 +99,14 @@ export function EditPurchaseItemDialog({ open, onOpenChange, item, onSave }: Edi
   const sellingPrice = qtyNum > 0 ? sellingAmount / qtyNum : 0;
 
   function handleSave() {
-    if (!name.trim() || !batchNumber.trim() || !expiryDate || qtyNum <= 0 || !purchasePricePerBox || !sellingPricePerBox) {
+    if (!name.trim() || !categoryId || !batchNumber.trim() || !expiryDate || qtyNum <= 0 || !purchasePricePerBox || !sellingPricePerBox) {
       setError("All fields are required, and quantity must be greater than 0.");
       return;
     }
     onSave({
       name: name.trim(),
       brand: brand.trim() || "Generic",
+      categoryId,
       reorderLevel: Number(reorderLevel) || 0,
       batchNumber: batchNumber.trim(),
       expiryDate,
@@ -123,6 +133,10 @@ export function EditPurchaseItemDialog({ open, onOpenChange, item, onSave }: Edi
           <div className="col-span-2 space-y-1.5">
             <Label>Brand</Label>
             <Input ref={registerRef(1)} value={brand} onChange={(e) => setBrand(e.target.value)} onKeyDown={handleKeyDown(1)} placeholder="Leave blank if generic" />
+          </div>
+          <div className="col-span-2 space-y-1.5">
+            <Label>Category</Label>
+            <CategoryCombobox categories={categories} value={categoryId} onChange={setCategoryId} onCreate={onCreateCategory} />
           </div>
           <div className="col-span-2 space-y-1.5">
             <Label>Low stock alert level</Label>

@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { useSuppliers } from "@/hooks/use-suppliers";
+import { useCategories } from "@/hooks/use-categories";
 import { usePurchases } from "@/hooks/use-purchases";
 import { useKeyboardShortcut } from "@/hooks/use-keyboard-shortcut";
 import { ProductPicker } from "@/components/products/product-picker";
@@ -17,6 +18,8 @@ import { SupplierCombobox } from "@/components/suppliers/supplier-combobox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { formatCurrency } from "@/lib/utils/currency";
 import { Product } from "@/types/product";
+import { Supplier } from "@/types/supplier";
+import { Category } from "@/types/category";
 
 interface ItemRow {
   key: string;
@@ -29,11 +32,12 @@ interface ItemRow {
   categoryId: string;
   reorderLevel: number;
   // Only set for rows that started from an existing product, so we can tell at
-  // submit time whether name/brand/reorderLevel were edited and need to be pushed
-  // back to it.
+  // submit time whether name/brand/reorderLevel/category were edited and need to
+  // be pushed back to it.
   originalName?: string;
   originalBrand?: string;
   originalReorderLevel?: number;
+  originalCategoryId?: string;
   batchNumber: string;
   expiryDate: string;
   quantity: number;
@@ -46,7 +50,51 @@ const DRAFT_KEY = "draft:new-purchase-order";
 export default function NewPurchaseOrderPage() {
   const router = useRouter();
   const { suppliers, loading: suppliersLoading, error: suppliersError, quickAddSupplier, refetch: refetchSuppliers } = useSuppliers();
+  const { categories, quickAddCategory } = useCategories();
   const { createPurchase } = usePurchases();
+
+  // New suppliers/categories typed in from this page are only kept as local
+  // drafts — they're not created in the database until the whole order is
+  // submitted (so cancelling the order never leaves behind an orphaned
+  // supplier/category nobody asked for).
+  const [draftSuppliers, setDraftSuppliers] = useState<Supplier[]>([]);
+  const [draftCategories, setDraftCategories] = useState<Category[]>([]);
+  const supplierOptions = [...suppliers, ...draftSuppliers];
+  const categoryOptions = [...categories, ...draftCategories];
+  const categoryResolutionCache = useRef(new Map<string, Promise<string>>());
+
+  function createSupplierDraft(name: string) {
+    const draft: Supplier = {
+      id: `draft-supplier-${crypto.randomUUID()}`, name,
+      contactPerson: "", phone: "", email: "", address: "", totalPurchases: 0,
+    };
+    setDraftSuppliers((prev) => [...prev, draft]);
+    return Promise.resolve(draft);
+  }
+
+  function createCategoryDraft(name: string) {
+    const draft: Category = { id: `draft-category-${crypto.randomUUID()}`, name, description: "", medicineCount: 0 };
+    setDraftCategories((prev) => [...prev, draft]);
+    return Promise.resolve(draft);
+  }
+
+  // Resolves a possibly-draft supplier/category id to a real one, creating it
+  // for real at this point (submit time) if it's still just a local draft.
+  async function resolveSupplierId(id: string) {
+    const draft = draftSuppliers.find((s) => s.id === id);
+    if (!draft) return id;
+    const created = await quickAddSupplier(draft.name);
+    return created.id;
+  }
+  function resolveCategoryId(id: string) {
+    const draft = draftCategories.find((c) => c.id === id);
+    if (!draft) return Promise.resolve(id);
+    // Cached so multiple items sharing the same new category only create it once.
+    if (!categoryResolutionCache.current.has(id)) {
+      categoryResolutionCache.current.set(id, quickAddCategory(draft.name).then((c) => c.id));
+    }
+    return categoryResolutionCache.current.get(id)!;
+  }
 
   const [supplierId, setSupplierId] = useState("");
   const [orderDate, setOrderDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -77,14 +125,18 @@ export default function NewPurchaseOrderPage() {
         setOrderDate(draft.orderDate || orderDate);
         setExpectedDelivery(draft.expectedDelivery || "");
         setItems(draft.items || []);
+        setDraftSuppliers(draft.draftSuppliers || []);
+        setDraftCategories(draft.draftCategories || []);
         setDraftRestored(true);
       }
     } catch {}
   }, []);
 
   useEffect(() => {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({ supplierId, orderDate, expectedDelivery, items }));
-  }, [supplierId, orderDate, expectedDelivery, items]);
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({
+      supplierId, orderDate, expectedDelivery, items, draftSuppliers, draftCategories,
+    }));
+  }, [supplierId, orderDate, expectedDelivery, items, draftSuppliers, draftCategories]);
 
   useEffect(() => {
     if (!pendingFocusKey) return;
@@ -100,13 +152,16 @@ export default function NewPurchaseOrderPage() {
 
   function clearDraft() { localStorage.removeItem(DRAFT_KEY); }
   function handleSaveDraft() {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({ supplierId, orderDate, expectedDelivery, items }));
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({
+      supplierId, orderDate, expectedDelivery, items, draftSuppliers, draftCategories,
+    }));
     setDraftSavedFlash(true);
     setTimeout(() => setDraftSavedFlash(false), 2000);
   }
   function clearOrder() {
     clearDraft();
     setSupplierId(""); setExpectedDelivery(""); setItems([]);
+    setDraftSuppliers([]); setDraftCategories([]);
     setDraftRestored(false);
   }
   function discardDraft() {
@@ -131,6 +186,7 @@ export default function NewPurchaseOrderPage() {
       originalName: product.name,
       originalBrand: product.brand,
       originalReorderLevel: product.reorderLevel,
+      originalCategoryId: product.categoryId,
       batchNumber: "", expiryDate: "", quantity: 0, purchasedAmount: 0, sellingAmount: 0,
     }]);
     setPendingFocusKey(key);
@@ -210,37 +266,46 @@ export default function NewPurchaseOrderPage() {
     setSubmitting(true);
     setError(null);
     try {
-      await createPurchase({
-        supplierId, orderDate, expectedDelivery: expectedDelivery || undefined,
-        items: items.map((r) => {
-          const base = {
-            batchNumber: r.batchNumber, expiryDate: r.expiryDate,
-            quantity: r.quantity, purchasedAmount: r.purchasedAmount, sellingAmount: r.sellingAmount,
-          };
+      // New suppliers/categories typed in during this order are only local drafts
+      // up to now — this is the point they actually get created in the database.
+      const resolvedSupplierId = await resolveSupplierId(supplierId);
+      const itemsPayload = await Promise.all(items.map(async (r) => {
+        const resolvedCategoryId = await resolveCategoryId(r.categoryId);
+        const base = {
+          batchNumber: r.batchNumber, expiryDate: r.expiryDate,
+          quantity: r.quantity, purchasedAmount: r.purchasedAmount, sellingAmount: r.sellingAmount,
+        };
 
-          if (r.productId === null) {
-            return {
-              ...base,
-              newProduct: {
-                name: r.name, brand: r.brand, barcode: r.barcode, categoryId: r.categoryId,
-                reorderLevel: r.reorderLevel,
-              },
-            };
-          }
-
-          const productUpdates: { name?: string; brand?: string; reorderLevel?: number } = {};
-          if (r.originalName !== undefined && r.name !== r.originalName) productUpdates.name = r.name;
-          if (r.originalBrand !== undefined && r.brand !== r.originalBrand) productUpdates.brand = r.brand;
-          if (r.originalReorderLevel !== undefined && r.reorderLevel !== r.originalReorderLevel) {
-            productUpdates.reorderLevel = r.reorderLevel;
-          }
-
+        if (r.productId === null) {
           return {
             ...base,
-            productId: r.productId,
-            ...(Object.keys(productUpdates).length > 0 ? { productUpdates } : {}),
+            newProduct: {
+              name: r.name, brand: r.brand, barcode: r.barcode, categoryId: resolvedCategoryId,
+              reorderLevel: r.reorderLevel,
+            },
           };
-        }),
+        }
+
+        const productUpdates: { name?: string; brand?: string; reorderLevel?: number; categoryId?: string } = {};
+        if (r.originalName !== undefined && r.name !== r.originalName) productUpdates.name = r.name;
+        if (r.originalBrand !== undefined && r.brand !== r.originalBrand) productUpdates.brand = r.brand;
+        if (r.originalReorderLevel !== undefined && r.reorderLevel !== r.originalReorderLevel) {
+          productUpdates.reorderLevel = r.reorderLevel;
+        }
+        if (r.originalCategoryId !== undefined && resolvedCategoryId !== r.originalCategoryId) {
+          productUpdates.categoryId = resolvedCategoryId;
+        }
+
+        return {
+          ...base,
+          productId: r.productId,
+          ...(Object.keys(productUpdates).length > 0 ? { productUpdates } : {}),
+        };
+      }));
+
+      await createPurchase({
+        supplierId: resolvedSupplierId, orderDate, expectedDelivery: expectedDelivery || undefined,
+        items: itemsPayload,
       });
       clearDraft();
       router.push("/purchases");
@@ -285,7 +350,7 @@ export default function NewPurchaseOrderPage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="space-y-1.5">
             <Label>Supplier</Label>
-            <SupplierCombobox suppliers={suppliers} value={supplierId} onChange={setSupplierId} onCreate={quickAddSupplier} />
+            <SupplierCombobox suppliers={supplierOptions} value={supplierId} onChange={setSupplierId} onCreate={createSupplierDraft} />
           </div>
           <div className="space-y-1.5">
             <Label>PO date</Label>
@@ -320,6 +385,7 @@ export default function NewPurchaseOrderPage() {
               <thead>
                 <tr className="border-b text-left text-muted-foreground">
                   <th className="py-2 pr-2">Product</th>
+                  <th className="py-2 pr-2">Category</th>
                   <th className="py-2 pr-2">Batch #</th>
                   <th className="py-2 pr-2">Expiry</th>
                   <th className="py-2 pr-2">Qty</th>
@@ -347,6 +413,9 @@ export default function NewPurchaseOrderPage() {
                       <td className="py-2 pr-2 whitespace-nowrap">
                         <div className="font-medium">{row.name}</div>
                         <div className="text-xs text-muted-foreground">{row.brand}</div>
+                      </td>
+                      <td className="py-2 pr-2 whitespace-nowrap">
+                        {categoryOptions.find((c) => c.id === row.categoryId)?.name ?? "—"}
                       </td>
                       <td className="py-2 pr-2 whitespace-nowrap">{row.batchNumber || "—"}</td>
                       <td className="py-2 pr-2 whitespace-nowrap">{row.expiryDate || "—"}</td>
@@ -399,12 +468,21 @@ export default function NewPurchaseOrderPage() {
         </Button>
       </div>
 
-      <NewProductWithBatchDialog open={newProductOpen} onOpenChange={setNewProductOpen} initialValue={newProductSeed} onCreated={addNewProduct} />
+      <NewProductWithBatchDialog
+        open={newProductOpen}
+        onOpenChange={setNewProductOpen}
+        initialValue={newProductSeed}
+        onCreated={addNewProduct}
+        categories={categoryOptions}
+        onCreateCategory={createCategoryDraft}
+      />
       <EditPurchaseItemDialog
         open={editingKey !== null}
         onOpenChange={(open) => { if (!open) setEditingKey(null); }}
         item={editingRow}
         onSave={saveEdit}
+        categories={categoryOptions}
+        onCreateCategory={createCategoryDraft}
       />
 
       <ConfirmDialog

@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { CategoryCombobox } from "@/components/categories/category-combobox";
-import { useCategories } from "@/hooks/use-categories";
+import { Category } from "@/types/category";
 import { formatCurrency } from "@/lib/utils/currency";
 import { useFieldChainNav } from "@/hooks/use-field-chain-nav";
 
@@ -30,10 +30,13 @@ interface NewProductWithBatchDialogProps {
   onOpenChange: (open: boolean) => void;
   initialValue: string;
   onCreated: (result: NewProductBatchResult) => void;
+  categories: Category[];
+  onCreateCategory: (name: string) => Promise<{ id: string }>;
 }
 
-export function NewProductWithBatchDialog({ open, onOpenChange, initialValue, onCreated }: NewProductWithBatchDialogProps) {
-  const { categories, quickAddCategory } = useCategories();
+export function NewProductWithBatchDialog({
+  open, onOpenChange, initialValue, onCreated, categories, onCreateCategory,
+}: NewProductWithBatchDialogProps) {
   const isBarcodeLike = /^[0-9]{6,}$/.test(initialValue);
 
   const [name, setName] = useState("");
@@ -143,7 +146,7 @@ export function NewProductWithBatchDialog({ open, onOpenChange, initialValue, on
           </div>
           <div className="col-span-2 space-y-1.5">
             <Label>Category</Label>
-            <CategoryCombobox categories={categories} value={categoryId} onChange={setCategoryId} onCreate={quickAddCategory} />
+            <CategoryCombobox categories={categories} value={categoryId} onChange={setCategoryId} onCreate={onCreateCategory} />
           </div>
           <div className="col-span-2 space-y-1.5">
             <Label>Low stock alert level</Label>

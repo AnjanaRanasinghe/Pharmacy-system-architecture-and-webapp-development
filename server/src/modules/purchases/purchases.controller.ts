@@ -19,6 +19,7 @@ const purchaseItemSchema = z
       .object({
         name: z.string().min(1).optional(),
         brand: z.string().min(1).optional(),
+        categoryId: z.string().uuid().optional(),
         reorderLevel: z.number().int().nonnegative().optional(),
       })
       .optional(),

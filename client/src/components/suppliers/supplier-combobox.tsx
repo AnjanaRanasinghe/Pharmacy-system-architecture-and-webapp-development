@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Supplier } from "@/types/supplier";
+import { matchesSearch } from "@/lib/utils/search";
 
 interface SupplierComboboxProps {
   suppliers: Supplier[];
@@ -25,7 +26,7 @@ export function SupplierCombobox({ suppliers, value, onChange, onCreate }: Suppl
 
   const trimmed = query.trim();
   const filtered = trimmed
-    ? suppliers.filter((s) => s.name.toLowerCase().includes(trimmed.toLowerCase()))
+    ? suppliers.filter((s) => matchesSearch(s.name, trimmed))
     : suppliers;
   const exactMatch = suppliers.some((s) => s.name.toLowerCase() === trimmed.toLowerCase());
 

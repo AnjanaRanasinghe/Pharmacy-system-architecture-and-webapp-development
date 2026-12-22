@@ -24,18 +24,18 @@ export function MedicineTable({ medicines, onEdit, onDelete }: MedicineTableProp
     <TooltipProvider>
       <Table>
         <TableHeader>
-          <TableRow>
-            <TableHead>Medicine name</TableHead>
-            <TableHead>Category</TableHead>
-            <TableHead>Brand</TableHead>
-            <TableHead>Batch</TableHead>
-            <TableHead className="text-right">Purchase price (Rs)</TableHead>
-            <TableHead className="text-right">Selling price (Rs)</TableHead>
-            <TableHead className="text-right">Quantity</TableHead>
-            <TableHead className="text-right">Low stock at</TableHead>
-            <TableHead className="text-right">Nearest expiry</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
+          <TableRow className="border-blue-100 bg-blue-50 hover:bg-blue-50">
+            <TableHead className="font-semibold text-blue-700">Medicine name</TableHead>
+            <TableHead className="font-semibold text-blue-700">Category</TableHead>
+            <TableHead className="font-semibold text-blue-700">Brand</TableHead>
+            <TableHead className="font-semibold text-blue-700">Batch</TableHead>
+            <TableHead className="text-right font-semibold text-blue-700">Purchase price (Rs)</TableHead>
+            <TableHead className="text-right font-semibold text-blue-700">Selling price (Rs)</TableHead>
+            <TableHead className="text-right font-semibold text-blue-700">Quantity</TableHead>
+            <TableHead className="text-right font-semibold text-blue-700">Low stock at</TableHead>
+            <TableHead className="text-right font-semibold text-blue-700">Nearest expiry</TableHead>
+            <TableHead className="font-semibold text-blue-700">Status</TableHead>
+            <TableHead className="text-right font-semibold text-blue-700">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

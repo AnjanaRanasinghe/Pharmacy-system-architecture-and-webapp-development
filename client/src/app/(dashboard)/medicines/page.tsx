@@ -1,16 +1,18 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Calendar, Factory, Hash, Search, SlidersHorizontal, Tag, Tags, X } from "lucide-react";
+import { Calendar, Factory, Search, SlidersHorizontal, Tag, Tags, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { FilterCombobox } from "@/components/ui/filter-combobox";
 import { MedicineTable } from "@/components/medicines/medicine-table";
 import { ProductFormDialog } from "@/components/products/product-form-dialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useMedicines } from "@/hooks/use-medicines";
 import { Product, ProductInventoryRow } from "@/types/product";
 import { toDateInputValue } from "@/lib/utils/date";
+import { matchesSearch } from "@/lib/utils/search";
 
 const STATUS_OPTIONS = [
   { value: "IN_STOCK", label: "In stock" },
@@ -23,7 +25,6 @@ export default function MedicinesPage() {
   const [nameQuery, setNameQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [brandFilter, setBrandFilter] = useState("ALL");
-  const [batchQuery, setBatchQuery] = useState("");
   const [expiryFilter, setExpiryFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
 
@@ -34,22 +35,20 @@ export default function MedicinesPage() {
   const [deleteNotice, setDeleteNotice] = useState<string | null>(null);
 
   const categoryOptions = useMemo(
-    () => Array.from(new Set(medicines.map((m) => m.category))).sort(),
+    () => Array.from(new Set(medicines.map((m) => m.category))).sort().map((c) => ({ value: c, label: c })),
     [medicines]
   );
   const brandOptions = useMemo(
-    () => Array.from(new Set(medicines.map((m) => m.brand))).sort(),
+    () => Array.from(new Set(medicines.map((m) => m.brand))).sort().map((b) => ({ value: b, label: b })),
     [medicines]
   );
 
   const filtered = useMemo(() => {
-    const nameQueryLower = nameQuery.trim().toLowerCase();
-    const batchQueryLower = batchQuery.trim().toLowerCase();
+    const nameQueryTrimmed = nameQuery.trim();
     return medicines.filter((m) => {
-      if (nameQueryLower && !m.name.toLowerCase().includes(nameQueryLower)) return false;
+      if (nameQueryTrimmed && !matchesSearch(m.name, nameQueryTrimmed)) return false;
       if (categoryFilter !== "ALL" && m.category !== categoryFilter) return false;
       if (brandFilter !== "ALL" && m.brand !== brandFilter) return false;
-      if (batchQueryLower && !(m.primaryBatchNumber ?? "").toLowerCase().includes(batchQueryLower)) return false;
       if (expiryFilter) {
         if (!m.nearestExpiry) return false;
         if (toDateInputValue(new Date(m.nearestExpiry)) > expiryFilter) return false;
@@ -61,17 +60,16 @@ export default function MedicinesPage() {
       }
       return true;
     });
-  }, [medicines, nameQuery, categoryFilter, brandFilter, batchQuery, expiryFilter, statusFilter]);
+  }, [medicines, nameQuery, categoryFilter, brandFilter, expiryFilter, statusFilter]);
 
   const hasActiveFilters = Boolean(
-    nameQuery || categoryFilter !== "ALL" || brandFilter !== "ALL" || batchQuery || expiryFilter || statusFilter !== "ALL"
+    nameQuery || categoryFilter !== "ALL" || brandFilter !== "ALL" || expiryFilter || statusFilter !== "ALL"
   );
 
   function clearFilters() {
     setNameQuery("");
     setCategoryFilter("ALL");
     setBrandFilter("ALL");
-    setBatchQuery("");
     setExpiryFilter("");
     setStatusFilter("ALL");
   }
@@ -126,47 +124,23 @@ export default function MedicinesPage() {
           )}
         </div>
 
-        <Select value={categoryFilter} onValueChange={(v) => setCategoryFilter(v ?? "ALL")}>
-          <SelectTrigger className="h-9 gap-1.5 rounded-lg border-blue-100 bg-white px-2.5 shadow-sm">
-            <Tags className="h-3.5 w-3.5 shrink-0 text-blue-400" />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">All categories</SelectItem>
-            {categoryOptions.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <FilterCombobox
+          icon={Tags}
+          options={categoryOptions}
+          value={categoryFilter}
+          onChange={setCategoryFilter}
+          allLabel="All categories"
+          searchPlaceholder="Search categories..."
+        />
 
-        <Select value={brandFilter} onValueChange={(v) => setBrandFilter(v ?? "ALL")}>
-          <SelectTrigger className="h-9 gap-1.5 rounded-lg border-blue-100 bg-white px-2.5 shadow-sm">
-            <Factory className="h-3.5 w-3.5 shrink-0 text-blue-400" />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">All brands</SelectItem>
-            {brandOptions.map((b) => <SelectItem key={b} value={b}>{b}</SelectItem>)}
-          </SelectContent>
-        </Select>
-
-        <div className="relative">
-          <Hash className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-blue-400" />
-          <Input
-            value={batchQuery}
-            onChange={(e) => setBatchQuery(e.target.value)}
-            placeholder="Batch"
-            className="h-9 w-28 rounded-lg border-blue-100 bg-white pl-8 pr-7 shadow-sm focus-visible:border-blue-400 focus-visible:ring-blue-200"
-          />
-          {batchQuery && (
-            <button
-              type="button"
-              onClick={() => setBatchQuery("")}
-              aria-label="Clear batch filter"
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
+        <FilterCombobox
+          icon={Factory}
+          options={brandOptions}
+          value={brandFilter}
+          onChange={setBrandFilter}
+          allLabel="All brands"
+          searchPlaceholder="Search brands..."
+        />
 
         <div className="relative">
           <Calendar className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-blue-400" />

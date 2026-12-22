@@ -1,5 +1,6 @@
 import { prisma } from "../../config/db";
 import { AppError } from "../../common/errors/app-error";
+import { matchesSearch } from "../../common/utils/normalize-search";
 
 interface ProductInput {
   name: string;
@@ -21,23 +22,26 @@ export function generateInternalBarcode() {
 
 export const productsService = {
   async search(query?: string) {
-    return prisma.product.findMany({
-      where: {
-        isActive: true,
-        ...(query
-          ? {
-              OR: [
-                { name: { contains: query, mode: "insensitive" } },
-                { brand: { contains: query, mode: "insensitive" } },
-                { barcode: { contains: query, mode: "insensitive" } },
-              ],
-            }
-          : {}),
-      },
+    if (!query) {
+      return prisma.product.findMany({
+        where: { isActive: true },
+        include: { category: true },
+        orderBy: { name: "asc" },
+        take: 20,
+      });
+    }
+
+    // A plain SQL `contains` is punctuation-sensitive (searching "co amox"
+    // wouldn't find "CO-AMOXICLAV"), so this fetches active products and
+    // matches in-memory instead — plenty fast at a single shop's catalog size.
+    const products = await prisma.product.findMany({
+      where: { isActive: true },
       include: { category: true },
       orderBy: { name: "asc" },
-      take: 20,
     });
+    return products
+      .filter((p) => matchesSearch(p.name, query) || matchesSearch(p.brand, query) || (p.barcode && matchesSearch(p.barcode, query)))
+      .slice(0, 20);
   },
 
   findByBarcode(barcode: string) {

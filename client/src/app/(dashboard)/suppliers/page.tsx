@@ -9,6 +9,7 @@ import { SupplierFormDialog } from "@/components/suppliers/supplier-form-dialog"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useSuppliers } from "@/hooks/use-suppliers";
 import { Supplier } from "@/types/supplier";
+import { matchesSearch } from "@/lib/utils/search";
 
 export default function SuppliersPage() {
   const { suppliers, loading, error, addSupplier, updateSupplier, deleteSupplier, refetch } = useSuppliers();
@@ -25,7 +26,7 @@ export default function SuppliersPage() {
   }
 
   const filtered = suppliers.filter((s) =>
-    [s.name, s.contactPerson, s.email].some((field) => field.toLowerCase().includes(search.toLowerCase()))
+    [s.name, s.contactPerson, s.email].some((field) => matchesSearch(field, search))
   );
 
   return (

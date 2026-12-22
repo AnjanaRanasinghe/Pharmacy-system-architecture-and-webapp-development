@@ -6,11 +6,12 @@ import { Calendar, ChevronDown, Hash, Plus, SlidersHorizontal, Tag, Truck, X } f
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { FilterCombobox } from "@/components/ui/filter-combobox";
 import { usePurchases } from "@/hooks/use-purchases";
 import { formatCurrency } from "@/lib/utils/currency";
 import { cn } from "@/lib/utils";
 import { toDateInputValue } from "@/lib/utils/date";
+import { matchesSearch } from "@/lib/utils/search";
 
 const PURCHASE_STATUSES = ["PENDING", "RECEIVED", "CANCELLED"] as const;
 
@@ -24,13 +25,18 @@ export default function PurchaseOrdersPage() {
 
   const supplierOptions = useMemo(() => {
     const names = new Set(purchases.map((p) => p.supplier?.name).filter(Boolean) as string[]);
-    return Array.from(names).sort();
+    return Array.from(names).sort().map((name) => ({ value: name, label: name }));
   }, [purchases]);
 
+  const statusOptions = useMemo(
+    () => PURCHASE_STATUSES.map((s) => ({ value: s, label: s })),
+    []
+  );
+
   const filteredPurchases = useMemo(() => {
-    const poQueryLower = poQuery.trim().toLowerCase();
+    const poQueryTrimmed = poQuery.trim();
     return purchases.filter((p) => {
-      if (poQueryLower && !p.poNumber.toLowerCase().includes(poQueryLower)) return false;
+      if (poQueryTrimmed && !matchesSearch(p.poNumber, poQueryTrimmed)) return false;
       if (dateFilter && toDateInputValue(new Date(p.orderDate)) !== dateFilter) return false;
       if (supplierFilter !== "ALL" && p.supplier?.name !== supplierFilter) return false;
       if (statusFilter !== "ALL" && p.status !== statusFilter) return false;
@@ -95,27 +101,23 @@ export default function PurchaseOrdersPage() {
           />
         </div>
 
-        <Select value={supplierFilter} onValueChange={(v) => setSupplierFilter(v ?? "ALL")}>
-          <SelectTrigger className="h-9 gap-1.5 rounded-lg border-blue-100 bg-white px-2.5 shadow-sm">
-            <Truck className="h-3.5 w-3.5 shrink-0 text-blue-400" />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">All suppliers</SelectItem>
-            {supplierOptions.map((name) => <SelectItem key={name} value={name}>{name}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <FilterCombobox
+          icon={Truck}
+          options={supplierOptions}
+          value={supplierFilter}
+          onChange={setSupplierFilter}
+          allLabel="All suppliers"
+          searchPlaceholder="Search suppliers..."
+        />
 
-        <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v ?? "ALL")}>
-          <SelectTrigger className="h-9 gap-1.5 rounded-lg border-blue-100 bg-white px-2.5 shadow-sm">
-            <Tag className="h-3.5 w-3.5 shrink-0 text-blue-400" />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">All statuses</SelectItem>
-            {PURCHASE_STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <FilterCombobox
+          icon={Tag}
+          options={statusOptions}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          allLabel="All statuses"
+          searchPlaceholder="Search statuses..."
+        />
 
         {hasActiveFilters && (
           <button
@@ -148,16 +150,17 @@ export default function PurchaseOrdersPage() {
 
       {!loading && !error && filteredPurchases.length > 0 && (
         <div className="rounded-lg border bg-white">
+          <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b text-left text-muted-foreground">
+              <tr className="border-b border-blue-100 bg-blue-50 text-left text-blue-700">
                 <th className="p-3"></th>
-                <th className="p-3">PO number</th>
-                <th className="p-3">Supplier</th>
-                <th className="p-3">Order date</th>
-                <th className="p-3">Items</th>
-                <th className="p-3">Total</th>
-                <th className="p-3">Status</th>
+                <th className="p-3 font-semibold">PO number</th>
+                <th className="p-3 font-semibold">Supplier</th>
+                <th className="p-3 font-semibold">Order date</th>
+                <th className="p-3 font-semibold">Items</th>
+                <th className="p-3 font-semibold">Total</th>
+                <th className="p-3 font-semibold">Status</th>
               </tr>
             </thead>
             <tbody>
@@ -218,6 +221,7 @@ export default function PurchaseOrdersPage() {
               })}
             </tbody>
           </table>
+          </div>
         </div>
       )}
     </div>

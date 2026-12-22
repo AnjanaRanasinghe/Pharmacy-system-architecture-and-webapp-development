@@ -5,12 +5,13 @@ import Link from "next/link";
 import { Calendar, ChevronDown, Hash, Plus, Printer, RotateCcw, SlidersHorizontal, User, Wallet, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { FilterCombobox } from "@/components/ui/filter-combobox";
 import { useSales } from "@/hooks/use-sales";
 import { formatCurrency, formatNumber } from "@/lib/utils/currency";
 import { groupSaleItemsForDisplay, lineDiscountAmount, lineNetAmount } from "@/lib/utils/sale-items";
 import { cn } from "@/lib/utils";
 import { toDateInputValue } from "@/lib/utils/date";
+import { matchesSearch } from "@/lib/utils/search";
 import { ReturnDialog, ReturnSubmitPayload } from "@/components/sales/return-dialog";
 
 const PAYMENT_METHODS = ["CASH", "CARD", "OTHER"] as const;
@@ -37,13 +38,18 @@ export default function SalesInvoicesPage() {
 
   const cashierOptions = useMemo(() => {
     const names = new Set(sales.map(cashierLabel));
-    return Array.from(names).sort();
+    return Array.from(names).sort().map((name) => ({ value: name, label: name }));
   }, [sales]);
 
+  const paymentOptions = useMemo(
+    () => PAYMENT_METHODS.map((m) => ({ value: m, label: m })),
+    []
+  );
+
   const filteredSales = useMemo(() => {
-    const invoiceQueryLower = invoiceQuery.trim().toLowerCase();
+    const invoiceQueryTrimmed = invoiceQuery.trim();
     return sales.filter((s) => {
-      if (invoiceQueryLower && !s.invoiceNumber.toLowerCase().includes(invoiceQueryLower)) return false;
+      if (invoiceQueryTrimmed && !matchesSearch(s.invoiceNumber, invoiceQueryTrimmed)) return false;
       if (dateFilter && toDateInputValue(new Date(s.soldAt)) !== dateFilter) return false;
       if (cashierFilter !== "ALL" && cashierLabel(s) !== cashierFilter) return false;
       if (paymentFilter !== "ALL" && s.paymentMethod !== paymentFilter) return false;
@@ -108,27 +114,23 @@ export default function SalesInvoicesPage() {
           />
         </div>
 
-        <Select value={cashierFilter} onValueChange={(v) => setCashierFilter(v ?? "ALL")}>
-          <SelectTrigger className="h-9 gap-1.5 rounded-lg border-blue-100 bg-white px-2.5 shadow-sm">
-            <User className="h-3.5 w-3.5 shrink-0 text-blue-400" />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">All cashiers</SelectItem>
-            {cashierOptions.map((name) => <SelectItem key={name} value={name}>{name}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <FilterCombobox
+          icon={User}
+          options={cashierOptions}
+          value={cashierFilter}
+          onChange={setCashierFilter}
+          allLabel="All cashiers"
+          searchPlaceholder="Search cashiers..."
+        />
 
-        <Select value={paymentFilter} onValueChange={(v) => setPaymentFilter(v ?? "ALL")}>
-          <SelectTrigger className="h-9 gap-1.5 rounded-lg border-blue-100 bg-white px-2.5 shadow-sm">
-            <Wallet className="h-3.5 w-3.5 shrink-0 text-blue-400" />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">All methods</SelectItem>
-            {PAYMENT_METHODS.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <FilterCombobox
+          icon={Wallet}
+          options={paymentOptions}
+          value={paymentFilter}
+          onChange={setPaymentFilter}
+          allLabel="All methods"
+          searchPlaceholder="Search methods..."
+        />
 
         {hasActiveFilters && (
           <button
@@ -161,22 +163,23 @@ export default function SalesInvoicesPage() {
 
       {!loading && !error && filteredSales.length > 0 && (
         <div className="rounded-lg border bg-white">
+          <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b text-left text-muted-foreground">
+              <tr className="border-b border-blue-100 bg-blue-50 text-left text-blue-700">
                 <th className="p-3"></th>
-                <th className="p-3">Invoice #</th>
-                <th className="p-3">Date</th>
-                <th className="p-3">Cashier</th>
-                <th className="p-3">Items</th>
-                <th className="p-3 text-right">Subtotal (Rs)</th>
-                <th className="p-3 text-right">Discount (Rs)</th>
-                <th className="p-3 text-right">Total (Rs)</th>
-                <th className="p-3 text-right">Cash tend (Rs)</th>
-                <th className="p-3 text-right">Cash balance (Rs)</th>
-                <th className="p-3">Payment</th>
-                <th className="p-3">Status</th>
-                <th className="p-3 text-right">Actions</th>
+                <th className="p-3 font-semibold">Invoice #</th>
+                <th className="p-3 font-semibold">Date</th>
+                <th className="p-3 font-semibold">Cashier</th>
+                <th className="p-3 font-semibold">Items</th>
+                <th className="p-3 text-right font-semibold">Subtotal (Rs)</th>
+                <th className="p-3 text-right font-semibold">Discount (Rs)</th>
+                <th className="p-3 text-right font-semibold">Total (Rs)</th>
+                <th className="p-3 text-right font-semibold">Cash tend (Rs)</th>
+                <th className="p-3 text-right font-semibold">Cash balance (Rs)</th>
+                <th className="p-3 font-semibold">Payment</th>
+                <th className="p-3 font-semibold">Status</th>
+                <th className="p-3 text-right font-semibold">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -305,6 +308,7 @@ export default function SalesInvoicesPage() {
               })}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 

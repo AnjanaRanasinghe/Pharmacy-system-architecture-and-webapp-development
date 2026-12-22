@@ -5,6 +5,7 @@ import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { ProductInventoryRow } from "@/types/product";
 import { cn } from "@/lib/utils";
+import { matchesSearch } from "@/lib/utils/search";
 
 interface MedicineSearchBarProps {
   medicines: ProductInventoryRow[];
@@ -21,9 +22,9 @@ export const MedicineSearchBar = forwardRef<HTMLInputElement, MedicineSearchBarP
   const inputRef = useRef<HTMLInputElement>(null);
   useImperativeHandle(forwardedRef, () => inputRef.current as HTMLInputElement);
 
-  const q = query.trim().toLowerCase();
+  const q = query.trim();
   const results = q
-    ? medicines.filter((m) => [m.name, m.brand, m.barcode].some((f) => f?.toLowerCase().includes(q))).slice(0, 8)
+    ? medicines.filter((m) => [m.name, m.brand, m.barcode].some((f) => f && matchesSearch(f, q))).slice(0, 8)
     : [];
 
   function reset() {

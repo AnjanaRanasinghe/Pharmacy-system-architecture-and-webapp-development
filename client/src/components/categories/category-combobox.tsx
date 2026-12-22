@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Category } from "@/types/category";
+import { matchesSearch } from "@/lib/utils/search";
 
 interface CategoryComboboxProps {
   categories: Category[];
@@ -25,7 +26,7 @@ export function CategoryCombobox({ categories, value, onChange, onCreate }: Cate
 
   const trimmed = query.trim();
   const filtered = trimmed
-    ? categories.filter((c) => c.name.toLowerCase().includes(trimmed.toLowerCase()))
+    ? categories.filter((c) => matchesSearch(c.name, trimmed))
     : categories;
   const exactMatch = categories.some((c) => c.name.toLowerCase() === trimmed.toLowerCase());
 

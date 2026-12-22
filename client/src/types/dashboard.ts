@@ -7,7 +7,6 @@ export interface DashboardAlert {
 export interface CategoryDistributionEntry {
   name: string;
   value: number;
-  color: string;
 }
 
 export interface SalesVsPurchasesPoint {

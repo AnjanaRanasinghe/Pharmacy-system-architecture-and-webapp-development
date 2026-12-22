@@ -1,6 +1,5 @@
 import { prisma } from "../../config/db";
 
-const CATEGORY_COLORS = ["#3b82f6", "#22c55e", "#ef4444", "#f59e0b", "#8b5cf6", "#06b6d4", "#ec4899", "#84cc16"];
 const EXPIRING_SOON_DAYS = 30;
 
 function startOfDay(d: Date) {
@@ -65,10 +64,9 @@ async function getOverview() {
   const totalMedicines = products.length;
   const categoryDistribution = Array.from(categoryCounts.entries())
     .sort((a, b) => b[1] - a[1])
-    .map(([name, count], i) => ({
+    .map(([name, count]) => ({
       name,
       value: totalMedicines > 0 ? round2((count / totalMedicines) * 100) : 0,
-      color: CATEGORY_COLORS[i % CATEGORY_COLORS.length],
     }));
 
   expiringAlerts.sort((a, b) => a.expiryDate.getTime() - b.expiryDate.getTime());

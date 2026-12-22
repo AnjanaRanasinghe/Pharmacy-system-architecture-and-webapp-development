@@ -3,7 +3,7 @@
 import { StatCard } from "@/components/dashboard/stat-card";
 import { QuickAccess } from "@/components/dashboard/quick-access";
 import { SalesTrendChart } from "@/components/dashboard/sales-trend-chart";
-import { CategoryPieChart } from "@/components/dashboard/category-pie-chart";
+import { CategoryDistributionChart } from "@/components/dashboard/category-distribution-chart";
 import { WeeklyStockChart } from "@/components/dashboard/weekly-stock-chart";
 import { RecentAlerts } from "@/components/dashboard/recent-alerts";
 import { useDashboard } from "@/hooks/use-dashboard";
@@ -77,7 +77,7 @@ export default function DashboardPage() {
       
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <SalesTrendChart data={dashboard.salesVsPurchasesTrend} />
-        <CategoryPieChart data={dashboard.categoryDistribution} />
+        <CategoryDistributionChart data={dashboard.categoryDistribution} />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr]">

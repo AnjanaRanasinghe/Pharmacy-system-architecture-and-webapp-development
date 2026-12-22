@@ -66,6 +66,7 @@ export interface StockReportItem {
   name: string;
   brand: string;
   category: string;
+  supplier: string;
   currentStock: number;
   reorderLevel: number;
   status: StockReportStatus;
@@ -87,6 +88,7 @@ export interface ExpiryReportItem {
   name: string;
   brand: string;
   batchNumber: string;
+  supplier: string;
   quantity: number;
   expiryDate: string;
   status: ExpiryReportStatus;

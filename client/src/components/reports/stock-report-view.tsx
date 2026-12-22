@@ -45,8 +45,8 @@ export function StockReportView({ report }: { report: StockReport }) {
               <tr className="border-b text-left text-muted-foreground">
                 <th className="p-3">Medicine</th>
                 <th className="p-3">Category</th>
+                <th className="p-3">Supplier</th>
                 <th className="p-3">Current Stock</th>
-                <th className="p-3">Reorder Level</th>
                 <th className="p-3">Status</th>
               </tr>
             </thead>
@@ -57,8 +57,8 @@ export function StockReportView({ report }: { report: StockReport }) {
                     {item.name} <span className="text-muted-foreground">({item.brand})</span>
                   </td>
                   <td className="p-3 text-muted-foreground">{item.category}</td>
+                  <td className="p-3 text-muted-foreground">{item.supplier}</td>
                   <td className="p-3 font-medium text-red-600">{item.currentStock}</td>
-                  <td className="p-3">{item.reorderLevel}</td>
                   <td className="p-3">
                     <StatusPill status={item.status} />
                   </td>
@@ -69,8 +69,8 @@ export function StockReportView({ report }: { report: StockReport }) {
               <tr className="border-t-2 font-semibold">
                 <td className="p-3">Total ({report.items.length} items)</td>
                 <td className="p-3"></td>
+                <td className="p-3"></td>
                 <td className="p-3">{report.items.reduce((sum, i) => sum + i.currentStock, 0)}</td>
-                <td className="p-3">{report.items.reduce((sum, i) => sum + i.reorderLevel, 0)}</td>
                 <td className="p-3"></td>
               </tr>
             </tfoot>

@@ -254,21 +254,34 @@ async function getPurchaseReport(from?: string, to?: string) {
 async function getStockReport() {
   const products = await prisma.product.findMany({
     where: { isActive: true },
-    include: { stockBatches: { where: { quantityOnHand: { gt: 0 } } }, category: true },
+    include: {
+      // Unfiltered (unlike the currentStock sum below) so a supplier can still be
+      // shown for an out-of-stock product — its last-received batch just has 0 left.
+      stockBatches: {
+        include: { purchaseItem: { include: { purchase: { include: { supplier: true } } } } },
+        orderBy: { receivedAt: "desc" },
+      },
+      category: true,
+      defaultSupplier: true,
+    },
     orderBy: { name: "asc" },
   });
 
   const items = products
     .map((product) => {
-      const currentStock = product.stockBatches.reduce((sum, b) => sum + b.quantityOnHand, 0);
+      const currentStock = product.stockBatches
+        .filter((b) => b.quantityOnHand > 0)
+        .reduce((sum, b) => sum + b.quantityOnHand, 0);
       const reorderLevel = product.reorderLevel;
       let status: "OUT_OF_STOCK" | "CRITICAL" | "LOW_STOCK" | null = null;
       if (currentStock === 0) status = "OUT_OF_STOCK";
       else if (currentStock <= reorderLevel * CRITICAL_STOCK_RATIO) status = "CRITICAL";
       else if (currentStock <= reorderLevel) status = "LOW_STOCK";
 
+      const supplier = product.defaultSupplier?.name ?? product.stockBatches[0]?.purchaseItem?.purchase?.supplier.name ?? "—";
+
       return status
-        ? { name: product.name, brand: product.brand, category: product.category.name, currentStock, reorderLevel, status }
+        ? { name: product.name, brand: product.brand, category: product.category.name, supplier, currentStock, reorderLevel, status }
         : null;
     })
     .filter((x): x is NonNullable<typeof x> => x !== null)
@@ -292,7 +305,7 @@ async function getExpiryReport(from?: string, to?: string) {
 
   const batches = await prisma.stockBatch.findMany({
     where: { expiryDate: { gte: start, lt: end }, quantityOnHand: { gt: 0 } },
-    include: { product: true },
+    include: { product: true, purchaseItem: { include: { purchase: { include: { supplier: true } } } } },
     orderBy: { expiryDate: "asc" },
   });
 
@@ -303,6 +316,7 @@ async function getExpiryReport(from?: string, to?: string) {
       name: b.product.name,
       brand: b.product.brand,
       batchNumber: b.batchNumber,
+      supplier: b.purchaseItem?.purchase.supplier.name ?? "—",
       quantity: b.quantityOnHand,
       expiryDate: toDateInputValue(b.expiryDate),
       status,

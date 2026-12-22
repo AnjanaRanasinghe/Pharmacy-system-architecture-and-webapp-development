@@ -45,6 +45,7 @@ export function ExpiryReportView({ report }: { report: ExpiryReport }) {
               <tr className="border-b text-left text-muted-foreground">
                 <th className="p-3">Medicine</th>
                 <th className="p-3">Batch</th>
+                <th className="p-3">Supplier</th>
                 <th className="p-3">Quantity</th>
                 <th className="p-3">Expiry Date</th>
                 <th className="p-3">Status</th>
@@ -57,6 +58,7 @@ export function ExpiryReportView({ report }: { report: ExpiryReport }) {
                     {item.name} <span className="text-muted-foreground">({item.brand})</span>
                   </td>
                   <td className="p-3 text-muted-foreground">{item.batchNumber}</td>
+                  <td className="p-3 text-muted-foreground">{item.supplier}</td>
                   <td className="p-3">{item.quantity}</td>
                   <td className="p-3">{item.expiryDate}</td>
                   <td className="p-3">
@@ -68,6 +70,7 @@ export function ExpiryReportView({ report }: { report: ExpiryReport }) {
             <tfoot>
               <tr className="border-t-2 font-semibold">
                 <td className="p-3">Total ({report.items.length} batches)</td>
+                <td className="p-3"></td>
                 <td className="p-3"></td>
                 <td className="p-3">{report.items.reduce((sum, i) => sum + i.quantity, 0)}</td>
                 <td className="p-3"></td>

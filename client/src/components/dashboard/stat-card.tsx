@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { LucideIcon, ArrowUp, ArrowDown } from "lucide-react";
@@ -9,11 +10,14 @@ interface StatCardProps {
   trendDirection: "up" | "down" | "neutral";
   icon: LucideIcon;
   iconBg: string;
+  // When set, the whole card links there (e.g. the dashboard tiles jumping to
+  // the relevant Medicines/Reports view).
+  href?: string;
 }
 
-export function StatCard({ label, value, trend, trendDirection, icon: Icon, iconBg }: StatCardProps) {
-  return (
-    <Card>
+export function StatCard({ label, value, trend, trendDirection, icon: Icon, iconBg, href }: StatCardProps) {
+  const card = (
+    <Card className={cn(href && "transition-shadow hover:shadow-md")}>
       <CardContent className="p-5">
         <div className="flex items-start justify-between">
           <p className="text-sm text-muted-foreground">{label}</p>
@@ -33,4 +37,6 @@ export function StatCard({ label, value, trend, trendDirection, icon: Icon, icon
       </CardContent>
     </Card>
   );
+
+  return href ? <Link href={href} className="block">{card}</Link> : card;
 }

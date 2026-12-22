@@ -67,7 +67,13 @@ export default function ReportsPage() {
   }, []);
 
   useEffect(() => {
-    fetchReport("SALES");
+    // Read directly off the URL (rather than useSearchParams) so this page can
+    // stay statically prerendered — dashboard tiles link here with e.g.
+    // ?type=STOCK to land straight on that report.
+    const requested = new URLSearchParams(window.location.search).get("type");
+    const initial: ReportType = requested && requested in REPORT_LABELS ? (requested as ReportType) : "SALES";
+    setReportType(initial);
+    fetchReport(initial);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

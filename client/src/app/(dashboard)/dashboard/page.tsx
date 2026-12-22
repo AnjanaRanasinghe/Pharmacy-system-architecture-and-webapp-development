@@ -55,18 +55,22 @@ export default function DashboardPage() {
         <StatCard
           label="Total Medicines" value={dashboard.totalMedicines.toLocaleString()}
           trend="Active items in catalog" trendDirection="neutral" icon={Link2} iconBg="bg-blue-500"
+          href="/medicines"
         />
         <StatCard
           label="Low Stock Items" value={dashboard.lowStockCount.toLocaleString()}
           trend="At or below reorder level" trendDirection="neutral" icon={AlertTriangle} iconBg="bg-orange-500"
+          href="/reports?type=STOCK"
         />
         <StatCard
           label="Sales Today" value={formatCurrency(dashboard.salesToday)}
           trend={salesTrend} trendDirection={salesTrendDirection} icon={DollarSign} iconBg="bg-green-500"
+          href="/reports?type=SALES"
         />
         <StatCard
           label="Expiring Soon" value={dashboard.expiringSoonCount.toLocaleString()}
           trend="Within the next 30 days" trendDirection="neutral" icon={Package} iconBg="bg-red-500"
+          href="/reports?type=EXPIRY"
         />
       </div>
 

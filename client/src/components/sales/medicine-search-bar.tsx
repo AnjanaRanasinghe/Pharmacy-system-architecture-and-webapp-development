@@ -87,7 +87,7 @@ export const MedicineSearchBar = forwardRef<HTMLInputElement, MedicineSearchBarP
         className="pl-9"
       />
       {open && q && (
-        <div className="absolute z-10 mt-1 w-full rounded-md border bg-white shadow-lg">
+        <div className="absolute z-30 mt-1 w-full rounded-md border bg-white shadow-lg">
           {results.map((m, i) => {
             const outOfStock = m.totalQuantity <= 0;
             return (

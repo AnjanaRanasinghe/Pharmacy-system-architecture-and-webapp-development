@@ -91,16 +91,6 @@ export default function PurchaseOrdersPage() {
           )}
         </div>
 
-        <div className="relative">
-          <Calendar className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-blue-400" />
-          <Input
-            type="date"
-            value={dateFilter}
-            onChange={(e) => setDateFilter(e.target.value)}
-            className="h-9 w-[9.5rem] rounded-lg border-blue-100 bg-white pl-8 shadow-sm focus-visible:border-blue-400 focus-visible:ring-blue-200"
-          />
-        </div>
-
         <FilterCombobox
           icon={Truck}
           options={supplierOptions}
@@ -116,6 +106,16 @@ export default function PurchaseOrdersPage() {
           onChange={setStatusFilter}
           allLabel="All statuses"
         />
+
+        <div className="relative">
+          <Calendar className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-blue-400" />
+          <Input
+            type="date"
+            value={dateFilter}
+            onChange={(e) => setDateFilter(e.target.value)}
+            className="h-9 w-[9.5rem] rounded-lg border-blue-100 bg-white pl-8 shadow-sm focus-visible:border-blue-400 focus-visible:ring-blue-200"
+          />
+        </div>
 
         {hasActiveFilters && (
           <button
@@ -147,10 +147,9 @@ export default function PurchaseOrdersPage() {
       )}
 
       {!loading && !error && filteredPurchases.length > 0 && (
-        <div className="rounded-lg border bg-white">
-          <div className="overflow-x-auto">
+        <div className="max-h-[65vh] overflow-auto rounded-lg border bg-white">
           <table className="w-full text-sm">
-            <thead>
+            <thead className="sticky top-0 z-10">
               <tr className="border-b border-blue-100 bg-blue-50 text-left text-blue-700">
                 <th className="p-3"></th>
                 <th className="p-3 font-semibold">PO number</th>
@@ -219,7 +218,6 @@ export default function PurchaseOrdersPage() {
               })}
             </tbody>
           </table>
-          </div>
         </div>
       )}
     </div>

@@ -22,8 +22,8 @@ interface MedicineTableProps {
 export function MedicineTable({ medicines, onEdit, onDelete }: MedicineTableProps) {
   return (
     <TooltipProvider>
-      <Table>
-        <TableHeader>
+      <Table containerClassName="max-h-[65vh]">
+        <TableHeader className="sticky top-0 z-10">
           <TableRow className="border-blue-100 bg-blue-50 hover:bg-blue-50">
             <TableHead className="font-semibold text-blue-700">Medicine name</TableHead>
             <TableHead className="font-semibold text-blue-700">Category</TableHead>

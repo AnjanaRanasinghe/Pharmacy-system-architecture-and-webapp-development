@@ -110,7 +110,7 @@ export default function MedicinesPage() {
             value={nameQuery}
             onChange={(e) => setNameQuery(e.target.value)}
             placeholder="Medicine name"
-            className="h-9 w-40 rounded-lg border-blue-100 bg-white pl-8 pr-7 shadow-sm focus-visible:border-blue-400 focus-visible:ring-blue-200"
+            className="h-9 w-48 rounded-lg border-blue-100 bg-white pl-8 pr-7 shadow-sm focus-visible:border-blue-400 focus-visible:ring-blue-200"
           />
           {nameQuery && (
             <button
@@ -140,17 +140,6 @@ export default function MedicinesPage() {
           allLabel="All brands"
         />
 
-        <div className="relative">
-          <Calendar className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-blue-400" />
-          <Input
-            type="date"
-            value={expiryFilter}
-            onChange={(e) => setExpiryFilter(e.target.value)}
-            title="Show medicines expiring on or before this date"
-            className="h-9 w-[9.5rem] rounded-lg border-blue-100 bg-white pl-8 shadow-sm focus-visible:border-blue-400 focus-visible:ring-blue-200"
-          />
-        </div>
-
         <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v ?? "ALL")}>
           <SelectTrigger className="h-9 gap-1.5 rounded-lg border-blue-100 bg-white px-2.5 shadow-sm">
             <Tag className="h-3.5 w-3.5 shrink-0 text-blue-400" />
@@ -163,6 +152,17 @@ export default function MedicinesPage() {
             {STATUS_OPTIONS.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
           </SelectContent>
         </Select>
+
+        <div className="relative">
+          <Calendar className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-blue-400" />
+          <Input
+            type="date"
+            value={expiryFilter}
+            onChange={(e) => setExpiryFilter(e.target.value)}
+            title="Show medicines expiring on or before this date"
+            className="h-9 w-[9.5rem] rounded-lg border-blue-100 bg-white pl-8 shadow-sm focus-visible:border-blue-400 focus-visible:ring-blue-200"
+          />
+        </div>
 
         {hasActiveFilters && (
           <button

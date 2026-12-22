@@ -95,7 +95,7 @@ export function FilterCombobox({ icon: Icon, options, value, onChange, allLabel,
         </button>
       )}
       {open && (
-        <div className="absolute z-10 mt-1 w-full min-w-[12rem] rounded-md border bg-white shadow-lg">
+        <div className="absolute z-30 mt-1 max-h-64 w-full min-w-[12rem] overflow-y-auto rounded-md border bg-white shadow-lg">
           {rows.map((row, i) => (
             <button
               key={row.value}

@@ -207,6 +207,14 @@ git reset --hard origin/main
 That brings in every code change, overwriting only the files actually tracked
 in the repo — nothing else in the folder is touched.
 
+Some updates also add a database migration (a change to the table structure,
+not just a code fix). Always run this next — it's instant and does nothing if
+there's nothing new to apply, so it's safe to run every time:
+```bash
+cd C:\PharmaCare\server
+npx prisma migrate deploy
+```
+
 Then rebuild. Most of the time only the server needs `npm install` (check
 whether `server/package.json` changed — if not, skip straight to the builds):
 ```bash

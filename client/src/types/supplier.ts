@@ -5,6 +5,5 @@ export interface Supplier {
   phone: string;
   email: string;
   address: string;
-  paymentTerms: string;
   totalPurchases: number;
 }

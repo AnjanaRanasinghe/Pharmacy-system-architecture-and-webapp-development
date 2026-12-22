@@ -40,15 +40,9 @@ export function SupplierCard({ supplier, onEdit, onDelete }: SupplierCardProps) 
           <p className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5" /> {supplier.address || "—"}</p>
         </div>
 
-        <div className="mt-4 flex items-center justify-between border-t pt-3 text-sm">
-          <div>
-            <p className="text-muted-foreground">Payment terms</p>
-            <p className="font-medium">{supplier.paymentTerms || "—"}</p>
-          </div>
-          <div className="text-right">
-            <p className="text-muted-foreground">Total purchases</p>
-            <p className="font-semibold text-green-600">{formatCurrency(supplier.totalPurchases)}</p>
-          </div>
+        <div className="mt-4 border-t pt-3 text-sm">
+          <p className="text-muted-foreground">Total purchases</p>
+          <p className="font-semibold text-green-600">{formatCurrency(supplier.totalPurchases)}</p>
         </div>
       </CardContent>
     </Card>

@@ -22,16 +22,16 @@ interface SupplierFormDialogProps {
 }
 
 const emptyForm: SupplierFormValues = {
-  name: "", contactPerson: "", phone: "", email: "", address: "", paymentTerms: "",
+  name: "", contactPerson: "", phone: "", email: "", address: "",
 };
 
 export function SupplierFormDialog({ open, onOpenChange, mode, initialData, onSubmit }: SupplierFormDialogProps) {
   const [form, setForm] = useState<SupplierFormValues>(emptyForm);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  // 0 name, 1 contactPerson, 2 phone, 3 email, 4 paymentTerms, 5 submit button.
+  // 0 name, 1 contactPerson, 2 phone, 3 email, 4 submit button.
   // Address is a Textarea, deliberately left out of the chain (see hook comment).
-  const { registerRef, handleKeyDown } = useFieldChainNav(6);
+  const { registerRef, handleKeyDown } = useFieldChainNav(5);
 
   useEffect(() => {
     if (open) {
@@ -45,8 +45,8 @@ export function SupplierFormDialog({ open, onOpenChange, mode, initialData, onSu
   }
 
   async function handleSubmit() {
-    if (!form.name.trim() || !form.contactPerson.trim() || !form.phone.trim() || !form.email.trim()) {
-      setError("Please fill in all required fields.");
+    if (!form.name.trim()) {
+      setError("Supplier name is required.");
       return;
     }
     setSubmitting(true);
@@ -99,19 +99,13 @@ export function SupplierFormDialog({ open, onOpenChange, mode, initialData, onSu
             <Textarea id="address" placeholder="Enter supplier address" value={form.address}
               onChange={(e) => handleChange("address", e.target.value)} />
           </div>
-
-          <div className="col-span-2 space-y-1.5">
-            <Label htmlFor="paymentTerms">Payment terms</Label>
-            <Input ref={registerRef(4)} id="paymentTerms" placeholder="e.g., Net 30, Net 45" value={form.paymentTerms}
-              onChange={(e) => handleChange("paymentTerms", e.target.value)} onKeyDown={handleKeyDown(4)} />
-          </div>
         </div>
 
         {error && <p className="text-sm text-red-500">{error}</p>}
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>Cancel</Button>
-          <Button ref={registerRef(5)} onClick={handleSubmit} onKeyDown={handleKeyDown(5)} disabled={submitting}>
+          <Button ref={registerRef(4)} onClick={handleSubmit} onKeyDown={handleKeyDown(4)} disabled={submitting}>
             {submitting ? "Saving..." : mode === "add" ? "Add supplier" : "Save changes"}
           </Button>
         </DialogFooter>

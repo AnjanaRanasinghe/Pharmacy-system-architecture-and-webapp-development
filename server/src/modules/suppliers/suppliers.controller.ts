@@ -4,11 +4,10 @@ import { suppliersService } from "./suppliers.service";
 
 const supplierSchema = z.object({
   name: z.string().min(1, "Name is required"),
-  contactPerson: z.string().min(1, "Contact person is required"),
-  phone: z.string().min(1, "Phone is required"),
-  email: z.string().email("Enter a valid email"),
+  contactPerson: z.string().optional().default(""),
+  phone: z.string().optional().default(""),
+  email: z.union([z.string().email("Enter a valid email"), z.literal("")]).optional().default(""),
   address: z.string().optional(),
-  paymentTerms: z.string().min(1, "Payment terms are required"),
 });
 
 const quickSupplierSchema = z.object({

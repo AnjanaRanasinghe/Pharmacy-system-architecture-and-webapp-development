@@ -95,8 +95,8 @@ export function NewProductWithBatchDialog({ open, onOpenChange, initialValue, on
   const sellingPrice = qtyNum > 0 ? sellingAmount / qtyNum : 0;
 
   function handleSubmit() {
-    if (!name.trim() || !categoryId || !batchNumber.trim() || !expiryDate || qtyNum <= 0 || !purchasePricePerBox || !sellingPricePerBox) {
-      setError("All fields except brand and barcode are required, and quantity must be greater than 0.");
+    if (!name.trim() || !categoryId || !expiryDate || qtyNum <= 0 || !purchasePricePerBox || !sellingPricePerBox) {
+      setError("Product name, category, expiry date, quantity, and prices are required, and quantity must be greater than 0.");
       return;
     }
     setError(null);

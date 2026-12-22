@@ -7,7 +7,6 @@ interface SupplierInput {
   phone: string;
   email: string;
   address?: string;
-  paymentTerms: string;
 }
 
 export const suppliersService = {
@@ -23,7 +22,6 @@ export const suppliersService = {
       phone: s.phone,
       email: s.email,
       address: s.address,
-      paymentTerms: s.paymentTerms,
       totalPurchases: s.purchases.reduce((sum, p) => sum + Number(p.totalAmount), 0),
     }));
   },
@@ -37,7 +35,7 @@ export const suppliersService = {
   // .trim() on them), so a null here would crash the edit dialog later.
   quickCreate: (name: string) =>
     prisma.supplier.create({
-      data: { name, contactPerson: "", phone: "", email: "", address: "", paymentTerms: "" },
+      data: { name, contactPerson: "", phone: "", email: "", address: "" },
     }),
   update: (id: string, data: SupplierInput) => prisma.supplier.update({ where: { id }, data }),
   async remove(id: string) {

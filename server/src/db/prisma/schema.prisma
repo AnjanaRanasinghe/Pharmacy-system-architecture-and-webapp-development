@@ -91,7 +91,6 @@ model Supplier {
   phone          String
   email          String?
   address        String?
-  paymentTerms   String   @map("payment_terms")
   createdAt      DateTime @default(now()) @map("created_at")
 
   products       Product[]

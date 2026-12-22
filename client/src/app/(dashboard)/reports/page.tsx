@@ -279,7 +279,7 @@ export default function ReportsPage() {
       <div className="rounded-xl border bg-white p-5">
         <h2 className="mb-4 text-sm font-semibold text-muted-foreground">Generate Report</h2>
         <div className="flex flex-wrap items-end gap-4">
-          <div className="w-56 space-y-1.5">
+          <div className="flex w-56 flex-col gap-1.5">
             <Label>Report Type</Label>
             <Select
               value={reportType}

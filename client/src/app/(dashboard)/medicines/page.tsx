@@ -130,7 +130,6 @@ export default function MedicinesPage() {
           value={categoryFilter}
           onChange={setCategoryFilter}
           allLabel="All categories"
-          searchPlaceholder="Search categories..."
         />
 
         <FilterCombobox
@@ -139,7 +138,6 @@ export default function MedicinesPage() {
           value={brandFilter}
           onChange={setBrandFilter}
           allLabel="All brands"
-          searchPlaceholder="Search brands..."
         />
 
         <div className="relative">

@@ -120,7 +120,6 @@ export default function SalesInvoicesPage() {
           value={cashierFilter}
           onChange={setCashierFilter}
           allLabel="All cashiers"
-          searchPlaceholder="Search cashiers..."
         />
 
         <FilterCombobox
@@ -129,7 +128,6 @@ export default function SalesInvoicesPage() {
           value={paymentFilter}
           onChange={setPaymentFilter}
           allLabel="All methods"
-          searchPlaceholder="Search methods..."
         />
 
         {hasActiveFilters && (

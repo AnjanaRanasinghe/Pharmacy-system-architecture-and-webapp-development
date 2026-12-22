@@ -107,7 +107,6 @@ export default function PurchaseOrdersPage() {
           value={supplierFilter}
           onChange={setSupplierFilter}
           allLabel="All suppliers"
-          searchPlaceholder="Search suppliers..."
         />
 
         <FilterCombobox
@@ -116,7 +115,6 @@ export default function PurchaseOrdersPage() {
           value={statusFilter}
           onChange={setStatusFilter}
           allLabel="All statuses"
-          searchPlaceholder="Search statuses..."
         />
 
         {hasActiveFilters && (

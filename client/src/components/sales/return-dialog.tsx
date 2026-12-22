@@ -69,8 +69,8 @@ export function ReturnDialog({ open, onOpenChange, sale, onSubmit }: ReturnDialo
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // One quantity input per returnable line, then the submit button.
-  const { registerRef, handleKeyDown } = useFieldChainNav(lines.length + 1);
+  // One quantity input per returnable line, then the reason field, then the submit button.
+  const { registerRef, handleKeyDown, handleTextareaKeyDown } = useFieldChainNav(lines.length + 2);
 
   useEffect(() => {
     if (!open) return;
@@ -180,10 +180,12 @@ export function ReturnDialog({ open, onOpenChange, sale, onSubmit }: ReturnDialo
             <div className="space-y-1.5">
               <Label htmlFor="returnReason">Reason (optional)</Label>
               <Textarea
+                ref={registerRef(lines.length)}
                 id="returnReason"
                 placeholder="e.g. wrong item dispensed, customer changed mind..."
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
+                onKeyDown={handleTextareaKeyDown(lines.length)}
               />
             </div>
 
@@ -199,9 +201,9 @@ export function ReturnDialog({ open, onOpenChange, sale, onSubmit }: ReturnDialo
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>Cancel</Button>
           {lines.length > 0 && (
             <Button
-              ref={registerRef(lines.length)}
+              ref={registerRef(lines.length + 1)}
               onClick={handleSubmit}
-              onKeyDown={handleKeyDown(lines.length)}
+              onKeyDown={handleKeyDown(lines.length + 1)}
               disabled={submitting}
             >
               {submitting ? "Processing..." : "Process return"}

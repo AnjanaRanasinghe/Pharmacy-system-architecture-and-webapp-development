@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { backupApi } from "@/lib/api/backup";
+import { useFieldChainNav } from "@/hooks/use-field-chain-nav";
 
 const CONFIRM_PHRASE = "RESET";
 
@@ -23,6 +24,8 @@ export function FactoryResetDialog({ open, onOpenChange }: FactoryResetDialogPro
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  // 0 password, 1 confirmText, 2 submit button.
+  const { registerRef, handleKeyDown } = useFieldChainNav(3);
 
   useEffect(() => {
     if (open) {
@@ -79,10 +82,12 @@ export function FactoryResetDialog({ open, onOpenChange }: FactoryResetDialogPro
             <div className="space-y-1.5">
               <Label htmlFor="resetPassword">Confirm your password</Label>
               <Input
+                ref={registerRef(0)}
                 id="resetPassword"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                onKeyDown={handleKeyDown(0)}
                 autoComplete="current-password"
               />
             </div>
@@ -92,9 +97,11 @@ export function FactoryResetDialog({ open, onOpenChange }: FactoryResetDialogPro
                 Type <span className="font-mono font-semibold">{CONFIRM_PHRASE}</span> to confirm
               </Label>
               <Input
+                ref={registerRef(1)}
                 id="resetConfirmPhrase"
                 value={confirmText}
                 onChange={(e) => setConfirmText(e.target.value)}
+                onKeyDown={handleKeyDown(1)}
                 placeholder={CONFIRM_PHRASE}
                 autoComplete="off"
               />
@@ -109,7 +116,7 @@ export function FactoryResetDialog({ open, onOpenChange }: FactoryResetDialogPro
             <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
               Cancel
             </Button>
-            <Button variant="destructive" onClick={handleReset} disabled={!canSubmit}>
+            <Button ref={registerRef(2)} variant="destructive" onClick={handleReset} onKeyDown={handleKeyDown(2)} disabled={!canSubmit}>
               {submitting ? "Resetting..." : "Reset everything"}
             </Button>
           </DialogFooter>

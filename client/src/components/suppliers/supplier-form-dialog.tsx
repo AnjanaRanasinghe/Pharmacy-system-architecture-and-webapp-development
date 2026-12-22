@@ -29,9 +29,8 @@ export function SupplierFormDialog({ open, onOpenChange, mode, initialData, onSu
   const [form, setForm] = useState<SupplierFormValues>(emptyForm);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  // 0 name, 1 contactPerson, 2 phone, 3 email, 4 submit button.
-  // Address is a Textarea, deliberately left out of the chain (see hook comment).
-  const { registerRef, handleKeyDown } = useFieldChainNav(5);
+  // 0 name, 1 contactPerson, 2 phone, 3 email, 4 address, 5 submit button.
+  const { registerRef, handleKeyDown, handleTextareaKeyDown } = useFieldChainNav(6, [[0, 1], [2, 3], [4]]);
 
   useEffect(() => {
     if (open) {
@@ -96,8 +95,8 @@ export function SupplierFormDialog({ open, onOpenChange, mode, initialData, onSu
 
           <div className="col-span-2 space-y-1.5">
             <Label htmlFor="address">Address</Label>
-            <Textarea id="address" placeholder="Enter supplier address" value={form.address}
-              onChange={(e) => handleChange("address", e.target.value)} />
+            <Textarea ref={registerRef(4)} id="address" placeholder="Enter supplier address" value={form.address}
+              onChange={(e) => handleChange("address", e.target.value)} onKeyDown={handleTextareaKeyDown(4)} />
           </div>
         </div>
 
@@ -105,7 +104,7 @@ export function SupplierFormDialog({ open, onOpenChange, mode, initialData, onSu
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>Cancel</Button>
-          <Button ref={registerRef(4)} onClick={handleSubmit} onKeyDown={handleKeyDown(4)} disabled={submitting}>
+          <Button ref={registerRef(5)} onClick={handleSubmit} onKeyDown={handleKeyDown(5)} disabled={submitting}>
             {submitting ? "Saving..." : mode === "add" ? "Add supplier" : "Save changes"}
           </Button>
         </DialogFooter>

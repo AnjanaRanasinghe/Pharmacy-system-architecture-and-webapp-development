@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
@@ -14,17 +14,24 @@ interface CategoryComboboxProps {
   // Quick-adds a category by name only (description can be filled in later from
   // the Categories page) and returns (at least) the created record's id.
   onCreate: (name: string) => Promise<{ id: string }>;
+  // Lets a dialog's field-chain reach this field like any other: it's called
+  // for a key this combobox doesn't itself need (every key while the dropdown
+  // is closed — ↑/↓ open it instead of stepping the highlighted row, Enter/←/→
+  // move to the next field rather than picking a row).
+  registerRef?: (el: HTMLInputElement | null) => void;
+  onChainKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
 }
 
 type Row = { kind: "category"; id: string; name: string } | { kind: "create" };
 
-export function CategoryCombobox({ categories, value, onChange, onCreate }: CategoryComboboxProps) {
+export function CategoryCombobox({ categories, value, onChange, onCreate, registerRef, onChainKeyDown }: CategoryComboboxProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [highlighted, setHighlighted] = useState(0);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const rowRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const selected = categories.find((c) => c.id === value);
 
   const displayValue = open ? query : (selected ? selected.name : "");
@@ -37,6 +44,13 @@ export function CategoryCombobox({ categories, value, onChange, onCreate }: Cate
     ...(trimmed && !exactMatch ? [{ kind: "create" } as Row] : []),
   ];
   const safeHighlighted = Math.min(highlighted, Math.max(rows.length - 1, 0));
+
+  // Keeps the highlighted row in view as ↑/↓ move it past either edge of the
+  // scrollable list — without this, the row keeps moving but the list never
+  // follows it, so navigation looks like it's doing nothing.
+  useEffect(() => {
+    if (open) rowRefs.current[safeHighlighted]?.scrollIntoView({ block: "nearest" });
+  }, [open, safeHighlighted]);
 
   function reset() {
     setQuery("");
@@ -83,16 +97,23 @@ export function CategoryCombobox({ categories, value, onChange, onCreate }: Cate
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "ArrowDown") { e.preventDefault(); setHighlighted((i) => Math.min(i + 1, rows.length - 1)); return; }
-    if (e.key === "ArrowUp") { e.preventDefault(); setHighlighted((i) => Math.max(i - 1, 0)); return; }
-    if (e.key === "Escape") { e.preventDefault(); setOpen(false); reset(); inputRef.current?.blur(); return; }
-    if (e.key === "Enter") { e.preventDefault(); if (rows[safeHighlighted]) selectRow(rows[safeHighlighted]); return; }
+    // While the dropdown is open, its own list navigation owns every one of these
+    // keys. Once it's closed (nothing left to browse), hand the key back to the
+    // dialog's field chain — that's what lets ↓ reach this field from the one
+    // above it, and ↓/Enter leave it for the next field below once a value's picked.
+    if (open) {
+      if (e.key === "ArrowDown") { e.preventDefault(); setHighlighted((i) => Math.min(i + 1, rows.length - 1)); return; }
+      if (e.key === "ArrowUp") { e.preventDefault(); setHighlighted((i) => Math.max(i - 1, 0)); return; }
+      if (e.key === "Escape") { e.preventDefault(); setOpen(false); reset(); inputRef.current?.blur(); return; }
+      if (e.key === "Enter") { e.preventDefault(); if (rows[safeHighlighted]) selectRow(rows[safeHighlighted]); return; }
+    }
+    onChainKeyDown?.(e);
   }
 
   return (
     <div className="relative">
       <Input
-        ref={inputRef}
+        ref={(el) => { inputRef.current = el; registerRef?.(el); }}
         value={displayValue}
         onChange={(e) => { setQuery(e.target.value); setOpen(true); setHighlighted(0); }}
         onFocus={handleFocus}
@@ -109,6 +130,7 @@ export function CategoryCombobox({ categories, value, onChange, onCreate }: Cate
           {rows.map((row, i) => (
             <button
               key={row.kind === "category" ? row.id : "__create__"}
+              ref={(el) => { rowRefs.current[i] = el; }}
               type="button"
               disabled={row.kind === "create" && creating}
               className={cn(

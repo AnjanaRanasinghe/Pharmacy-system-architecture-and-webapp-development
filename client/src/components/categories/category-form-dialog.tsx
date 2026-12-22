@@ -35,9 +35,8 @@ export function CategoryFormDialog({ open, onOpenChange, mode, initialData, onSu
   }, [open, initialData]);
 
   const [submitting, setSubmitting] = useState(false);
-  // 0 name, 1 submit button. Description is a Textarea, deliberately left out of
-  // the chain (see hook comment).
-  const { registerRef, handleKeyDown } = useFieldChainNav(2);
+  // 0 name, 1 description, 2 submit button.
+  const { registerRef, handleKeyDown, handleTextareaKeyDown } = useFieldChainNav(3);
 
   async function handleSubmit() {
     if (!form.name.trim()) {
@@ -81,10 +80,12 @@ export function CategoryFormDialog({ open, onOpenChange, mode, initialData, onSu
           <div className="space-y-1.5">
             <Label htmlFor="categoryDescription">Description</Label>
             <Textarea
+              ref={registerRef(1)}
               id="categoryDescription"
               placeholder="Enter category description"
               value={form.description}
               onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
+              onKeyDown={handleTextareaKeyDown(1)}
             />
           </div>
         </div>
@@ -92,7 +93,7 @@ export function CategoryFormDialog({ open, onOpenChange, mode, initialData, onSu
         {error && <p className="text-sm text-red-500">{error}</p>}
 
         <DialogFooter>
-          <Button ref={registerRef(1)} onClick={handleSubmit} onKeyDown={handleKeyDown(1)} disabled={submitting}>
+          <Button ref={registerRef(2)} onClick={handleSubmit} onKeyDown={handleKeyDown(2)} disabled={submitting}>
             {submitting ? "Saving..." : mode === "add" ? "Add category" : "Save changes"}
           </Button>
         </DialogFooter>

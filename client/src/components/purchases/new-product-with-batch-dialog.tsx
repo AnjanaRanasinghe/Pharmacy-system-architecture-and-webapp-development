@@ -61,11 +61,12 @@ export function NewProductWithBatchDialog({
   const [purchasePricePerBox, setPurchasePricePerBox] = useState("");
   const [sellingPricePerBox, setSellingPricePerBox] = useState("");
   const [error, setError] = useState<string | null>(null);
-  // 0 name, 1 brand, 2 barcode, 3 reorderLevel, 4 batchNumber, 5 expiryDate,
-  // 6 boxCount, 7 qtyPerBox, 8 quantity, 9 purchasePricePerBox,
-  // 10 sellingPricePerBox, 11 Add item button. Category is a Select,
-  // deliberately left out of the chain (see hook comment).
-  const { registerRef, handleKeyDown } = useFieldChainNav(12);
+  // 0 name, 1 brand, 2 barcode, 3 category, 4 reorderLevel, 5 batchNumber,
+  // 6 expiryDate, 7 boxCount, 8 qtyPerBox, 9 quantity, 10 purchasePricePerBox,
+  // 11 sellingPricePerBox, 12 Add item button.
+  const { registerRef, handleKeyDown } = useFieldChainNav(13, [
+    [0], [1, 2], [3], [4], [5, 6], [7, 8, 9], [10, null, null], [11, null, null],
+  ]);
 
   useEffect(() => {
     if (!open) return;
@@ -146,15 +147,18 @@ export function NewProductWithBatchDialog({
           </div>
           <div className="col-span-2 space-y-1.5">
             <Label>Category</Label>
-            <CategoryCombobox categories={categories} value={categoryId} onChange={setCategoryId} onCreate={onCreateCategory} />
+            <CategoryCombobox
+              categories={categories} value={categoryId} onChange={setCategoryId} onCreate={onCreateCategory}
+              registerRef={registerRef(3)} onChainKeyDown={handleKeyDown(3)}
+            />
           </div>
           <div className="col-span-2 space-y-1.5">
             <Label>Low stock alert level</Label>
             <Input
-              ref={registerRef(3)}
+              ref={registerRef(4)}
               type="number" min={0} value={reorderLevel}
               onChange={(e) => setReorderLevel(e.target.value)}
-              onKeyDown={handleKeyDown(3)}
+              onKeyDown={handleKeyDown(4)}
               placeholder="e.g. 5 for slow-moving items, 100 for fast-moving ones"
             />
             <p className="text-xs text-muted-foreground">
@@ -166,31 +170,31 @@ export function NewProductWithBatchDialog({
 
           <div className="space-y-1.5">
             <Label>Batch #</Label>
-            <Input ref={registerRef(4)} value={batchNumber} onChange={(e) => setBatchNumber(e.target.value)} onKeyDown={handleKeyDown(4)} />
+            <Input ref={registerRef(5)} value={batchNumber} onChange={(e) => setBatchNumber(e.target.value)} onKeyDown={handleKeyDown(5)} />
           </div>
           <div className="space-y-1.5">
             <Label>Expiry date</Label>
-            <Input ref={registerRef(5)} type="date" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} onKeyDown={handleKeyDown(5, { allowArrows: false })} />
+            <Input ref={registerRef(6)} type="date" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} onKeyDown={handleKeyDown(6, { allowArrows: false })} />
           </div>
           <div className="col-span-2 grid grid-cols-3 gap-4">
             <div className="space-y-1.5">
               <Label>No. of boxes</Label>
-              <Input ref={registerRef(6)} type="number" min={0} value={boxCount} onChange={(e) => setBoxCount(e.target.value)} onKeyDown={handleKeyDown(6)} placeholder="Optional" />
+              <Input ref={registerRef(7)} type="number" min={0} value={boxCount} onChange={(e) => setBoxCount(e.target.value)} onKeyDown={handleKeyDown(7)} placeholder="Optional" />
             </div>
             <div className="space-y-1.5">
               <Label>Qty per box</Label>
-              <Input ref={registerRef(7)} type="number" min={0} value={qtyPerBox} onChange={(e) => setQtyPerBox(e.target.value)} onKeyDown={handleKeyDown(7)} placeholder="Optional" />
+              <Input ref={registerRef(8)} type="number" min={0} value={qtyPerBox} onChange={(e) => setQtyPerBox(e.target.value)} onKeyDown={handleKeyDown(8)} placeholder="Optional" />
             </div>
             <div className="space-y-1.5">
               <Label>Quantity</Label>
-              <Input ref={registerRef(8)} type="number" min={1} value={quantity} onChange={(e) => setQuantity(e.target.value)} onKeyDown={handleKeyDown(8)} placeholder="e.g. 100 tablets" />
+              <Input ref={registerRef(9)} type="number" min={1} value={quantity} onChange={(e) => setQuantity(e.target.value)} onKeyDown={handleKeyDown(9)} placeholder="e.g. 100 tablets" />
             </div>
           </div>
 
           <div className="col-span-2 grid grid-cols-3 gap-4">
             <div className="space-y-1.5">
               <Label>Purchase price / {priceUnitLabel}</Label>
-              <Input ref={registerRef(9)} type="number" min={0} step="0.01" value={purchasePricePerBox} onChange={(e) => setPurchasePricePerBox(e.target.value)} onKeyDown={handleKeyDown(9)} placeholder="From supplier invoice" />
+              <Input ref={registerRef(10)} type="number" min={0} step="0.01" value={purchasePricePerBox} onChange={(e) => setPurchasePricePerBox(e.target.value)} onKeyDown={handleKeyDown(10)} placeholder="From supplier invoice" />
             </div>
             <div className="space-y-1.5">
               <Label className="text-muted-foreground">Purchased amount</Label>
@@ -209,7 +213,7 @@ export function NewProductWithBatchDialog({
           <div className="col-span-2 grid grid-cols-3 gap-4">
             <div className="space-y-1.5">
               <Label>Selling price / {priceUnitLabel}</Label>
-              <Input ref={registerRef(10)} type="number" min={0} step="0.01" value={sellingPricePerBox} onChange={(e) => setSellingPricePerBox(e.target.value)} onKeyDown={handleKeyDown(10)} placeholder="Retail price" />
+              <Input ref={registerRef(11)} type="number" min={0} step="0.01" value={sellingPricePerBox} onChange={(e) => setSellingPricePerBox(e.target.value)} onKeyDown={handleKeyDown(11)} placeholder="Retail price" />
             </div>
             <div className="space-y-1.5">
               <Label className="text-muted-foreground">Selling amount</Label>
@@ -230,7 +234,7 @@ export function NewProductWithBatchDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button ref={registerRef(11)} onClick={handleSubmit} onKeyDown={handleKeyDown(11)}>Add item</Button>
+          <Button ref={registerRef(12)} onClick={handleSubmit} onKeyDown={handleKeyDown(12)}>Add item</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

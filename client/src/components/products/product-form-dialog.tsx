@@ -35,9 +35,8 @@ export function ProductFormDialog({ open, onOpenChange, initialData, onSaved }: 
   const [reorderLevel, setReorderLevel] = useState("20");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  // 0 name, 1 brand, 2 barcode, 3 sellingPrice, 4 reorderLevel, 5 submit button.
-  // Category is a Select, deliberately left out of the chain (see hook comment).
-  const { registerRef, handleKeyDown } = useFieldChainNav(6);
+  // 0 name, 1 brand, 2 barcode, 3 category, 4 sellingPrice, 5 reorderLevel, 6 submit button.
+  const { registerRef, handleKeyDown } = useFieldChainNav(7, [[0], [1], [2], [3], [4, 5]]);
 
   useEffect(() => {
     if (!open || !initialData) return;
@@ -101,16 +100,19 @@ export function ProductFormDialog({ open, onOpenChange, initialData, onSaved }: 
           </div>
           <div className="space-y-1.5">
             <Label>Category</Label>
-            <CategoryCombobox categories={categories} value={categoryId} onChange={setCategoryId} onCreate={quickAddCategory} />
+            <CategoryCombobox
+              categories={categories} value={categoryId} onChange={setCategoryId} onCreate={quickAddCategory}
+              registerRef={registerRef(3)} onChainKeyDown={handleKeyDown(3)}
+            />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label>Selling price (Rs.)</Label>
-              <Input ref={registerRef(3)} type="number" step="0.01" value={sellingPrice} onChange={(e) => setSellingPrice(e.target.value)} onKeyDown={handleKeyDown(3)} />
+              <Input ref={registerRef(4)} type="number" step="0.01" value={sellingPrice} onChange={(e) => setSellingPrice(e.target.value)} onKeyDown={handleKeyDown(4)} />
             </div>
             <div className="space-y-1.5">
               <Label>Reorder level</Label>
-              <Input ref={registerRef(4)} type="number" min={0} value={reorderLevel} onChange={(e) => setReorderLevel(e.target.value)} onKeyDown={handleKeyDown(4)} />
+              <Input ref={registerRef(5)} type="number" min={0} value={reorderLevel} onChange={(e) => setReorderLevel(e.target.value)} onKeyDown={handleKeyDown(5)} />
             </div>
           </div>
         </div>
@@ -119,7 +121,7 @@ export function ProductFormDialog({ open, onOpenChange, initialData, onSaved }: 
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>Cancel</Button>
-          <Button ref={registerRef(5)} onClick={handleSubmit} onKeyDown={handleKeyDown(5)} disabled={submitting}>
+          <Button ref={registerRef(6)} onClick={handleSubmit} onKeyDown={handleKeyDown(6)} disabled={submitting}>
             {submitting ? "Saving..." : "Save changes"}
           </Button>
         </DialogFooter>

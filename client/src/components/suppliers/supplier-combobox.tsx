@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
@@ -25,6 +25,7 @@ export function SupplierCombobox({ suppliers, value, onChange, onCreate }: Suppl
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const rowRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const selected = suppliers.find((s) => s.id === value);
 
   const displayValue = open ? query : (selected ? selected.name : "");
@@ -37,6 +38,13 @@ export function SupplierCombobox({ suppliers, value, onChange, onCreate }: Suppl
     ...(trimmed && !exactMatch ? [{ kind: "create" } as Row] : []),
   ];
   const safeHighlighted = Math.min(highlighted, Math.max(rows.length - 1, 0));
+
+  // Keeps the highlighted row in view as ↑/↓ move it past either edge of the
+  // scrollable list — without this, the row keeps moving but the list never
+  // follows it, so navigation looks like it's doing nothing.
+  useEffect(() => {
+    if (open) rowRefs.current[safeHighlighted]?.scrollIntoView({ block: "nearest" });
+  }, [open, safeHighlighted]);
 
   function reset() {
     setQuery("");
@@ -109,6 +117,7 @@ export function SupplierCombobox({ suppliers, value, onChange, onCreate }: Suppl
           {rows.map((row, i) => (
             <button
               key={row.kind === "supplier" ? row.id : "__create__"}
+              ref={(el) => { rowRefs.current[i] = el; }}
               type="button"
               disabled={row.kind === "create" && creating}
               className={cn(

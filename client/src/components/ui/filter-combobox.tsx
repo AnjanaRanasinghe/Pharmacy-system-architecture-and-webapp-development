@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -31,6 +31,7 @@ export function FilterCombobox({ icon: Icon, options, value, onChange, allLabel,
   const [query, setQuery] = useState("");
   const [highlighted, setHighlighted] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const rowRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const selected = options.find((o) => o.value === value);
   // While not actively typing, show the selected label — the live query only
@@ -41,6 +42,13 @@ export function FilterCombobox({ icon: Icon, options, value, onChange, allLabel,
   const filteredOptions = trimmed ? options.filter((o) => matchesSearch(o.label, trimmed)) : options;
   const rows: FilterComboboxOption[] = [{ value: "ALL", label: allLabel }, ...filteredOptions];
   const safeHighlighted = Math.min(highlighted, rows.length - 1);
+
+  // Keeps the highlighted row in view as ↑/↓ move it past either edge of the
+  // scrollable list — without this, the row keeps moving but the list never
+  // follows it, so navigation looks like it's doing nothing.
+  useEffect(() => {
+    if (open) rowRefs.current[safeHighlighted]?.scrollIntoView({ block: "nearest" });
+  }, [open, safeHighlighted]);
 
   function choose(row: FilterComboboxOption) {
     onChange(row.value);
@@ -99,6 +107,7 @@ export function FilterCombobox({ icon: Icon, options, value, onChange, allLabel,
           {rows.map((row, i) => (
             <button
               key={row.value}
+              ref={(el) => { rowRefs.current[i] = el; }}
               type="button"
               className={cn(
                 "block w-full px-3 py-2 text-left text-sm hover:bg-gray-50",

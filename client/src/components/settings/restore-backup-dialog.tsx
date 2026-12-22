@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { BackupMeta } from "@/types/backup";
 import { backupApi } from "@/lib/api/backup";
 import { formatBackupDate, formatBytes } from "@/lib/utils/format-backup";
+import { useFieldChainNav } from "@/hooks/use-field-chain-nav";
 
 const CONFIRM_PHRASE = "RESTORE";
 
@@ -28,6 +29,8 @@ export function RestoreBackupDialog({ open, onOpenChange, backups }: RestoreBack
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // 0 confirmText, 1 submit button.
+  const { registerRef, handleKeyDown } = useFieldChainNav(2);
 
   useEffect(() => {
     if (open) {
@@ -141,9 +144,11 @@ export function RestoreBackupDialog({ open, onOpenChange, backups }: RestoreBack
                 Type <span className="font-mono font-semibold">{CONFIRM_PHRASE}</span> to confirm
               </Label>
               <Input
+                ref={registerRef(0)}
                 id="confirmPhrase"
                 value={confirmText}
                 onChange={(e) => setConfirmText(e.target.value)}
+                onKeyDown={handleKeyDown(0)}
                 placeholder={CONFIRM_PHRASE}
                 autoComplete="off"
               />
@@ -158,7 +163,7 @@ export function RestoreBackupDialog({ open, onOpenChange, backups }: RestoreBack
             <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
               Cancel
             </Button>
-            <Button variant="destructive" onClick={handleRestore} disabled={!canSubmit}>
+            <Button ref={registerRef(1)} variant="destructive" onClick={handleRestore} onKeyDown={handleKeyDown(1)} disabled={!canSubmit}>
               {submitting ? "Restoring..." : "Restore"}
             </Button>
           </DialogFooter>

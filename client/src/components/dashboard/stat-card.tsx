@@ -17,7 +17,7 @@ interface StatCardProps {
 
 export function StatCard({ label, value, trend, trendDirection, icon: Icon, iconBg, href }: StatCardProps) {
   const card = (
-    <Card className={cn(href && "transition-shadow hover:shadow-md")}>
+    <Card className={cn(href && "transition-colors hover:bg-blue-50/40 hover:shadow-md hover:ring-blue-200")}>
       <CardContent className="p-5">
         <div className="flex items-start justify-between">
           <p className="text-sm text-muted-foreground">{label}</p>

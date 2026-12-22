@@ -1,16 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { CategoryCard } from "@/components/categories/category-card";
 import { CategoryFormDialog } from "@/components/categories/category-form-dialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useCategories } from "@/hooks/use-categories";
 import { Category } from "@/types/category";
+import { matchesSearch } from "@/lib/utils/search";
 
 export default function CategoriesPage() {
   const { categories, loading, error, addCategory, updateCategory, deleteCategory, refetch } = useCategories();
+  const [search, setSearch] = useState("");
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [deletingCategory, setDeletingCategory] = useState<Category | null>(null);
@@ -21,6 +24,10 @@ export default function CategoriesPage() {
     setDeleteError(null);
     deleteCategory(deletingCategory.id).catch((err) => setDeleteError(err.message));
   }
+
+  const filtered = categories.filter((c) =>
+    [c.name, c.description].some((field) => matchesSearch(field, search))
+  );
 
   return (
     <div className="space-y-6">
@@ -46,16 +53,36 @@ export default function CategoriesPage() {
       {deleteError && <p className="text-sm text-red-500">{deleteError}</p>}
 
       {!loading && !error && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {categories.map((category) => (
-            <CategoryCard
-              key={category.id}
-              category={category}
-              onEdit={setEditingCategory}
-              onDelete={() => { setDeleteError(null); setDeletingCategory(category); }}
+        <>
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Search categories..."
+              className="bg-white pl-9"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
             />
-          ))}
-        </div>
+          </div>
+
+          {filtered.length === 0 && (
+            <p className="text-sm text-muted-foreground">
+              {categories.length === 0 ? "No categories yet — add your first one." : "No categories match your search."}
+            </p>
+          )}
+
+          {filtered.length > 0 && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {filtered.map((category) => (
+                <CategoryCard
+                  key={category.id}
+                  category={category}
+                  onEdit={setEditingCategory}
+                  onDelete={() => { setDeleteError(null); setDeletingCategory(category); }}
+                />
+              ))}
+            </div>
+          )}
+        </>
       )}
 
       <CategoryFormDialog mode="add" open={isAddOpen} onOpenChange={setIsAddOpen} onSubmit={addCategory} />

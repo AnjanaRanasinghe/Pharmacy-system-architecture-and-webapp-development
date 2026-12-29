@@ -190,16 +190,12 @@ export function MedicineTable({ medicines, onEdit, onDelete }: MedicineTableProp
                   </TableCell>
                   <TableCell><StatusBadge lowStock={lowStock} /></TableCell>
                   <TableCell>
-                    {g.soleProduct ? (
+                    {!isExpandable && g.soleProduct && (
                       <RowActions
                         product={g.soleProduct}
                         onEdit={onEdit}
                         onDelete={onDelete}
                       />
-                    ) : (
-                      <div className="flex justify-end gap-1 text-xs text-muted-foreground">
-                        {!isExpandable && "—"}
-                      </div>
                     )}
                   </TableCell>
                 </TableRow>
@@ -208,8 +204,10 @@ export function MedicineTable({ medicines, onEdit, onDelete }: MedicineTableProp
                   const product = byProductId.get(b.productId);
                   return (
                     <TableRow key={b.key} className="bg-muted/30 hover:bg-muted/40">
-                      <TableCell colSpan={3} />
-                      <TableCell className="pl-6 text-muted-foreground">{b.batchNumber ?? "No stock"}</TableCell>
+                      <TableCell className="pl-6 text-muted-foreground">{product?.name ?? g.name}</TableCell>
+                      <TableCell className="text-muted-foreground">{product?.category ?? g.category}</TableCell>
+                      <TableCell className="text-muted-foreground">{product?.brand ?? g.brand}</TableCell>
+                      <TableCell className="text-muted-foreground">{b.batchNumber ?? "No stock"}</TableCell>
                       <TableCell className="text-right tabular-nums text-muted-foreground">
                         {b.purchasePrice !== null ? formatNumber(b.purchasePrice) : "—"}
                       </TableCell>

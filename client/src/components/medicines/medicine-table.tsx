@@ -216,7 +216,7 @@ export function MedicineTable({ medicines, onEdit, onDelete }: MedicineTableProp
                   const product = byProductId.get(b.productId);
                   return (
                     <TableRow key={b.key} className="bg-muted/30 hover:bg-muted/40">
-                      <TableCell className="pl-6 text-muted-foreground">{product?.name ?? g.name}</TableCell>
+                      <TableCell className="pl-10 text-muted-foreground">{product?.name ?? g.name}</TableCell>
                       <TableCell className="text-muted-foreground">{product?.category ?? g.category}</TableCell>
                       <TableCell className="text-muted-foreground">{product?.brand ?? g.brand}</TableCell>
                       <TableCell className="text-muted-foreground">{b.batchNumber ?? "No stock"}</TableCell>

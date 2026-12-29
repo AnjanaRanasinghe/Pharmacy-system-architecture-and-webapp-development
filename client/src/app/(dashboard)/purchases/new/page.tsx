@@ -456,7 +456,14 @@ export default function NewPurchaseOrderPage() {
       <div className="flex items-center justify-end gap-2">
         {draftSavedFlash && <span className="text-sm text-green-600">Draft saved</span>}
         <Button variant="outline" onClick={() => router.push("/purchases")}>Cancel</Button>
-        <Button variant="outline" className="border-blue-600 text-blue-600 hover:bg-blue-50" onClick={handleSaveDraft}>Save draft</Button>
+        <Button
+          variant="outline"
+          className="border-blue-600 text-blue-600 hover:bg-blue-50"
+          onClick={handleSaveDraft}
+          disabled={!supplierId && items.length === 0}
+        >
+          Save draft
+        </Button>
         <Button
           ref={submitRef}
           className="bg-blue-600 text-white hover:bg-blue-700"

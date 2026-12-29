@@ -14,9 +14,16 @@ import { formatShortDate } from "@/lib/utils/date";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, Barcode, ChevronDown, ChevronRight, Pencil, Trash2 } from "lucide-react";
 
+export interface BatchEditContext {
+  batchId: string;
+  batchNumber: string;
+  purchasePrice: number;
+  sellingPrice: number;
+}
+
 interface MedicineTableProps {
   medicines: ProductInventoryRow[];
-  onEdit: (medicine: ProductInventoryRow) => void;
+  onEdit: (medicine: ProductInventoryRow, batch?: BatchEditContext) => void;
   onDelete: (id: string) => void;
 }
 
@@ -195,6 +202,11 @@ export function MedicineTable({ medicines, onEdit, onDelete }: MedicineTableProp
                         product={g.soleProduct}
                         onEdit={onEdit}
                         onDelete={onDelete}
+                        batch={
+                          g.subRows.length === 1 && g.subRows[0].batchNumber !== null
+                            ? { ...g.subRows[0], batchId: g.subRows[0].key }
+                            : undefined
+                        }
                       />
                     )}
                   </TableCell>
@@ -223,7 +235,15 @@ export function MedicineTable({ medicines, onEdit, onDelete }: MedicineTableProp
                       </TableCell>
                       <TableCell />
                       <TableCell>
-                        {product && <RowActions product={product} onEdit={onEdit} onDelete={onDelete} barcode={b.barcode} />}
+                        {product && (
+                          <RowActions
+                            product={product}
+                            onEdit={onEdit}
+                            onDelete={onDelete}
+                            barcode={b.barcode}
+                            batch={b.batchNumber !== null ? { ...b, batchId: b.key } : undefined}
+                          />
+                        )}
                       </TableCell>
                     </TableRow>
                   );
@@ -238,13 +258,24 @@ export function MedicineTable({ medicines, onEdit, onDelete }: MedicineTableProp
 }
 
 function RowActions({
-  product, onEdit, onDelete, barcode,
+  product, onEdit, onDelete, barcode, batch,
 }: {
   product: ProductInventoryRow;
-  onEdit: (medicine: ProductInventoryRow) => void;
+  onEdit: (medicine: ProductInventoryRow, batch?: BatchEditContext) => void;
   onDelete: (id: string) => void;
   barcode?: string;
+  batch?: { batchId: string; batchNumber: string | null; purchasePrice: number | null; sellingPrice: number | null };
 }) {
+  const batchContext: BatchEditContext | undefined =
+    batch && batch.batchNumber !== null
+      ? {
+          batchId: batch.batchId,
+          batchNumber: batch.batchNumber,
+          purchasePrice: batch.purchasePrice ?? 0,
+          sellingPrice: batch.sellingPrice ?? 0,
+        }
+      : undefined;
+
   return (
     <div className="flex justify-end gap-1">
       <Tooltip>
@@ -255,7 +286,7 @@ function RowActions({
         </TooltipTrigger>
         <TooltipContent>{barcode ?? product.barcode}</TooltipContent>
       </Tooltip>
-      <Button variant="ghost" size="icon" aria-label="Edit medicine" onClick={() => onEdit(product)}>
+      <Button variant="ghost" size="icon" aria-label="Edit medicine" onClick={() => onEdit(product, batchContext)}>
         <Pencil className="h-4 w-4" />
       </Button>
       <Button variant="ghost" size="icon" aria-label="Delete medicine" onClick={() => onDelete(product.id)}>

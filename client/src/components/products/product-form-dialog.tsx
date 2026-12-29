@@ -13,10 +13,20 @@ import { productsApi } from "@/lib/api/products";
 import { Product } from "@/types/product";
 import { useFieldChainNav } from "@/hooks/use-field-chain-nav";
 
+interface BatchPriceContext {
+  batchId: string;
+  batchNumber: string;
+  purchasePrice: number;
+  sellingPrice: number;
+}
+
 interface ProductFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialData: Product | null;
+  // When set, this row's "Selling price" edits this specific batch's own price
+  // (checkout charges per-batch now) instead of the product's shared shelf price.
+  batchContext?: BatchPriceContext | null;
   onSaved: (product: Product) => void;
 }
 
@@ -24,7 +34,7 @@ interface ProductFormDialogProps {
 // all live there), so new medicines are only ever created via a Purchase Order, which
 // creates the product and its first batch together. This dialog just lets you correct
 // an existing product's details afterwards.
-export function ProductFormDialog({ open, onOpenChange, initialData, onSaved }: ProductFormDialogProps) {
+export function ProductFormDialog({ open, onOpenChange, initialData, batchContext, onSaved }: ProductFormDialogProps) {
   const { categories, quickAddCategory } = useCategories();
 
   const [name, setName] = useState("");
@@ -44,10 +54,10 @@ export function ProductFormDialog({ open, onOpenChange, initialData, onSaved }: 
     setBrand(initialData.brand);
     setBarcode(initialData.barcode || "");
     setCategoryId(initialData.categoryId);
-    setSellingPrice(String(initialData.sellingPrice));
+    setSellingPrice(String(batchContext ? batchContext.sellingPrice : initialData.sellingPrice));
     setReorderLevel(String(initialData.reorderLevel ?? 20));
     setError(null);
-  }, [open, initialData]);
+  }, [open, initialData, batchContext]);
 
   async function handleSubmit() {
     if (!initialData) return;
@@ -63,10 +73,19 @@ export function ProductFormDialog({ open, onOpenChange, initialData, onSaved }: 
         brand: brand.trim() || "Generic",
         barcode: barcode.trim() || undefined,
         categoryId,
-        sellingPrice: Number(sellingPrice),
+        // The product's own shelf price only changes here when there's no specific
+        // batch in play — otherwise it's left as-is and the batch call below is
+        // what actually applies the edited price.
+        sellingPrice: batchContext ? initialData.sellingPrice : Number(sellingPrice),
         reorderLevel: Number(reorderLevel) || 20,
       };
       const saved = await productsApi.update(initialData.id, payload);
+      if (batchContext) {
+        await productsApi.updateBatchPrice(batchContext.batchId, {
+          purchasePrice: batchContext.purchasePrice,
+          sellingPrice: Number(sellingPrice),
+        });
+      }
       onSaved(saved);
       onOpenChange(false);
     } catch (err) {
@@ -81,7 +100,11 @@ export function ProductFormDialog({ open, onOpenChange, initialData, onSaved }: 
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Edit medicine</DialogTitle>
-          <DialogDescription>Update this product&apos;s details</DialogDescription>
+          <DialogDescription>
+            {batchContext
+              ? `Update this product's details — selling price below is for batch ${batchContext.batchNumber} only.`
+              : "Update this product's details"}
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">

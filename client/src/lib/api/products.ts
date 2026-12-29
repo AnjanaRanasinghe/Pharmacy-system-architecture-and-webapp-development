@@ -13,4 +13,6 @@ export const productsApi = {
   create: (data: ProductInput) => api.post<Product>("/products", data),
   update: (id: string, data: ProductInput) => api.put<Product>(`/products/${id}`, data),
   remove: (id: string) => api.delete<{ archived?: boolean; message?: string } | void>(`/products/${id}`),
+  updateBatchPrice: (batchId: string, data: { purchasePrice: number; sellingPrice: number }) =>
+    api.patch(`/products/batches/${batchId}`, data),
 };

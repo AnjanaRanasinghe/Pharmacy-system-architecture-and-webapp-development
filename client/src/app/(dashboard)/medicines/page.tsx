@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FilterCombobox } from "@/components/ui/filter-combobox";
-import { MedicineTable } from "@/components/medicines/medicine-table";
+import { BatchEditContext, MedicineTable } from "@/components/medicines/medicine-table";
 import { ProductFormDialog } from "@/components/products/product-form-dialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useMedicines } from "@/hooks/use-medicines";
@@ -30,6 +30,7 @@ export default function MedicinesPage() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [editingBatch, setEditingBatch] = useState<BatchEditContext | null>(null);
   const [deletingMedicine, setDeletingMedicine] = useState<ProductInventoryRow | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleteNotice, setDeleteNotice] = useState<string | null>(null);
@@ -74,11 +75,12 @@ export default function MedicinesPage() {
     setStatusFilter("ALL");
   }
 
-  function openEditFromRow(row: ProductInventoryRow) {
+  function openEditFromRow(row: ProductInventoryRow, batch?: BatchEditContext) {
     setEditingProduct({
       id: row.id, name: row.name, brand: row.brand, barcode: row.barcode,
       categoryId: row.categoryId, sellingPrice: row.sellingPrice, reorderLevel: row.reorderLevel,
     });
+    setEditingBatch(batch ?? null);
     setFormOpen(true);
   }
 
@@ -216,6 +218,7 @@ export default function MedicinesPage() {
         open={formOpen}
         onOpenChange={setFormOpen}
         initialData={editingProduct}
+        batchContext={editingBatch}
         onSaved={() => refetch()}
       />
 

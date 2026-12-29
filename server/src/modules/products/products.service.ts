@@ -101,6 +101,15 @@ export const productsService = {
   });
 },
 
+  async updateBatchPrice(batchId: string, data: { purchasePrice: number; sellingPrice: number }) {
+    const batch = await prisma.stockBatch.findUnique({ where: { id: batchId } });
+    if (!batch) throw new AppError("Batch not found", 404);
+    return prisma.stockBatch.update({
+      where: { id: batchId },
+      data: { purchasePrice: data.purchasePrice, sellingPrice: data.sellingPrice },
+    });
+  },
+
   async update(id: string, data: ProductInput) {
     try {
       return await prisma.product.update({

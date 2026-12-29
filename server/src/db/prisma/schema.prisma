@@ -174,6 +174,7 @@ model StockBatch {
   expiryDate     DateTime  @map("expiry_date") @db.Date
   quantityOnHand Int       @map("quantity_on_hand")
   purchasePrice  Decimal   @map("purchase_price") @db.Decimal(10, 2)
+  sellingPrice   Decimal   @map("selling_price") @db.Decimal(10, 2)
   receivedAt     DateTime  @default(now()) @map("received_at")
 
   product      Product       @relation(fields: [productId], references: [id])

@@ -79,13 +79,24 @@ export const productsService = {
       barcode: p.barcode,
       category: p.category.name,
       categoryId: p.categoryId,
-      sellingPrice: Number(p.sellingPrice),
+      // Reference/shelf price only — checkout always charges the specific
+      // batch's own sellingPrice (see batches[] below and sales.service.ts).
+      sellingPrice: earliestBatch ? Number(earliestBatch.sellingPrice) : Number(p.sellingPrice),
       purchasePrice: earliestBatch ? Number(earliestBatch.purchasePrice) : null,
       reorderLevel: p.reorderLevel,
       totalQuantity,
       batchCount: p.stockBatches.length,
       primaryBatchNumber: earliestBatch?.batchNumber ?? null,
       nearestExpiry: earliestBatch?.expiryDate ?? null,
+      batches: p.stockBatches.map((b) => ({
+        batchId: b.id,
+        productId: p.id,
+        batchNumber: b.batchNumber,
+        expiryDate: b.expiryDate,
+        quantityOnHand: b.quantityOnHand,
+        purchasePrice: Number(b.purchasePrice),
+        sellingPrice: Number(b.sellingPrice),
+      })),
     };
   });
 },

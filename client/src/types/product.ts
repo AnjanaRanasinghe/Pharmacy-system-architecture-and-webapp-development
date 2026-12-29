@@ -14,6 +14,16 @@ export interface Product {
   updatedAt?: string;
 }
 
+export interface ProductBatchDetail {
+  batchId: string;
+  productId: string;
+  batchNumber: string;
+  expiryDate: string;
+  quantityOnHand: number;
+  purchasePrice: number;
+  sellingPrice: number;
+}
+
 export interface ProductInventoryRow {
   id: string;
   name: string;
@@ -28,4 +38,5 @@ export interface ProductInventoryRow {
   batchCount: number;
   primaryBatchNumber: string | null;
   nearestExpiry: string | null;
+  batches: ProductBatchDetail[];
 }

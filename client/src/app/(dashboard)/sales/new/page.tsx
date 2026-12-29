@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,10 +18,16 @@ interface SaleRow {
   productId: string;
   name: string;
   brand: string;
-  unitPrice: number;
   quantity: number;
   maxQuantity: number;
   discountPercent: number;
+}
+
+interface BatchAllocation {
+  batchId: string;
+  batchNumber: string;
+  quantity: number;
+  unitPrice: number;
 }
 
 type CellColumn = "qty" | "discount";
@@ -30,16 +36,39 @@ function round2(n: number) {
   return Math.round(n * 100) / 100;
 }
 
-function rowGross(row: SaleRow) {
-  return row.unitPrice * row.quantity;
+// Mirrors the server's FEFO allocation (sales.service.ts) so the cart can show,
+// ahead of checkout, which batch(es) — and at which price(s) — a line will
+// actually be charged at. The server re-does this authoritatively at submit
+// time; this is a best-effort preview off the same snapshot the cart loaded.
+function allocateBatches(product: ProductInventoryRow | undefined, quantity: number): BatchAllocation[] {
+  if (!product) return [];
+  const result: BatchAllocation[] = [];
+  let remaining = quantity;
+  for (const batch of product.batches) {
+    if (remaining <= 0) break;
+    const take = Math.min(batch.quantityOnHand, remaining);
+    if (take <= 0) continue;
+    result.push({ batchId: batch.batchId, batchNumber: batch.batchNumber, quantity: take, unitPrice: batch.sellingPrice });
+    remaining -= take;
+  }
+  if (remaining > 0) {
+    // Stale snapshot (stock moved since page load) — fall back to the shelf
+    // price for whatever couldn't be matched to a specific batch.
+    result.push({ batchId: "fallback", batchNumber: "—", quantity: remaining, unitPrice: product.sellingPrice });
+  }
+  return result;
 }
 
-function rowDiscountAmount(row: SaleRow) {
-  return round2(rowGross(row) * (row.discountPercent / 100));
+function breakdownGross(breakdown: BatchAllocation[]) {
+  return breakdown.reduce((sum, b) => sum + b.quantity * b.unitPrice, 0);
 }
 
-function rowNet(row: SaleRow) {
-  return round2(rowGross(row) - rowDiscountAmount(row));
+function rowDiscountAmount(gross: number, discountPercent: number) {
+  return round2(gross * (discountPercent / 100));
+}
+
+function rowNet(gross: number, discountPercent: number) {
+  return round2(gross - rowDiscountAmount(gross, discountPercent));
 }
 
 export default function NewSaleInvoicePage() {
@@ -91,7 +120,7 @@ export default function NewSaleInvoicePage() {
       return [
         ...prev,
         {
-          productId: row.id, name: row.name, brand: row.brand, unitPrice: row.sellingPrice,
+          productId: row.id, name: row.name, brand: row.brand,
           quantity: 1, maxQuantity: row.totalQuantity, discountPercent: 0,
         },
       ];
@@ -187,10 +216,18 @@ export default function NewSaleInvoicePage() {
     }
   }
 
+  const rowBreakdowns = rows.map((row) => ({
+    row,
+    breakdown: allocateBatches(medicines.find((m) => m.id === row.productId), row.quantity),
+  }));
+
   // Gross total, before any discount.
-  const subtotal = rows.reduce((sum, r) => sum + rowGross(r), 0);
+  const subtotal = rowBreakdowns.reduce((sum, { breakdown }) => sum + breakdownGross(breakdown), 0);
   // Each item's own discount applies first...
-  const itemDiscountTotal = rows.reduce((sum, r) => sum + rowDiscountAmount(r), 0);
+  const itemDiscountTotal = rowBreakdowns.reduce(
+    (sum, { row, breakdown }) => sum + rowDiscountAmount(breakdownGross(breakdown), row.discountPercent),
+    0
+  );
   const afterItemDiscount = subtotal - itemDiscountTotal;
   // ...then the overall bill discount applies on what's left.
   const billDiscount = Number(billDiscountPercent) || 0;
@@ -300,48 +337,66 @@ export default function NewSaleInvoicePage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((row, rowIndex) => (
-                    <tr key={row.productId} className="border-b last:border-0">
-                      <td className="py-2 pr-2">
-                        <div className="font-medium">{row.name}</div>
-                        <div className="text-xs text-muted-foreground">{row.brand}</div>
-                      </td>
-                      <td className="py-2 pr-2">
-                        <Input
-                          ref={(el) => { cellRefs.current[`${row.productId}-qty`] = el; }}
-                          className="h-8 w-20"
-                          type="number"
-                          min={1}
-                          max={row.maxQuantity}
-                          value={row.quantity || ""}
-                          onChange={(e) => updateQty(row.productId, e.target.value)}
-                          onKeyDown={(e) => handleCellKeyDown(e, rowIndex, "qty", row.productId)}
-                        />
-                        <p className="mt-0.5 text-[11px] text-muted-foreground">of {row.maxQuantity} in stock</p>
-                      </td>
-                      <td className="py-2 pr-2 whitespace-nowrap">{formatCurrency(row.unitPrice)}</td>
-                      <td className="py-2 pr-2">
-                        <Input
-                          ref={(el) => { cellRefs.current[`${row.productId}-discount`] = el; }}
-                          className="h-8 w-20"
-                          type="number"
-                          min={0}
-                          max={100}
-                          step="0.01"
-                          value={row.discountPercent || ""}
-                          onChange={(e) => updateDiscount(row.productId, e.target.value)}
-                          onKeyDown={(e) => handleCellKeyDown(e, rowIndex, "discount", row.productId)}
-                          placeholder="0"
-                        />
-                      </td>
-                      <td className="py-2 pr-2 whitespace-nowrap font-medium">{formatCurrency(rowNet(row))}</td>
-                      <td className="py-2">
-                        <Button variant="ghost" size="icon" onClick={() => removeRow(row.productId)} aria-label="Remove item">
-                          <Trash2 className="h-4 w-4 text-red-500" />
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
+                  {rowBreakdowns.map(({ row, breakdown }, rowIndex) => {
+                    const gross = breakdownGross(breakdown);
+                    const split = breakdown.length > 1;
+                    return (
+                      <Fragment key={row.productId}>
+                        <tr className="border-b last:border-0">
+                          <td className="py-2 pr-2">
+                            <div className="font-medium">{row.name}</div>
+                            <div className="text-xs text-muted-foreground">{row.brand}</div>
+                          </td>
+                          <td className="py-2 pr-2">
+                            <Input
+                              ref={(el) => { cellRefs.current[`${row.productId}-qty`] = el; }}
+                              className="h-8 w-20"
+                              type="number"
+                              min={1}
+                              max={row.maxQuantity}
+                              value={row.quantity || ""}
+                              onChange={(e) => updateQty(row.productId, e.target.value)}
+                              onKeyDown={(e) => handleCellKeyDown(e, rowIndex, "qty", row.productId)}
+                            />
+                            <p className="mt-0.5 text-[11px] text-muted-foreground">of {row.maxQuantity} in stock</p>
+                          </td>
+                          <td className="py-2 pr-2 whitespace-nowrap">
+                            {split ? <span className="text-xs text-muted-foreground">Mixed — see below</span> : formatCurrency(breakdown[0]?.unitPrice ?? 0)}
+                          </td>
+                          <td className="py-2 pr-2">
+                            <Input
+                              ref={(el) => { cellRefs.current[`${row.productId}-discount`] = el; }}
+                              className="h-8 w-20"
+                              type="number"
+                              min={0}
+                              max={100}
+                              step="0.01"
+                              value={row.discountPercent || ""}
+                              onChange={(e) => updateDiscount(row.productId, e.target.value)}
+                              onKeyDown={(e) => handleCellKeyDown(e, rowIndex, "discount", row.productId)}
+                              placeholder="0"
+                            />
+                          </td>
+                          <td className="py-2 pr-2 whitespace-nowrap font-medium">{formatCurrency(rowNet(gross, row.discountPercent))}</td>
+                          <td className="py-2">
+                            <Button variant="ghost" size="icon" onClick={() => removeRow(row.productId)} aria-label="Remove item">
+                              <Trash2 className="h-4 w-4 text-red-500" />
+                            </Button>
+                          </td>
+                        </tr>
+                        {split && breakdown.map((b) => (
+                          <tr key={b.batchId} className="border-b bg-muted/30 text-xs text-muted-foreground last:border-0">
+                            <td className="py-1 pr-2 pl-6">Batch {b.batchNumber}</td>
+                            <td className="py-1 pr-2">{b.quantity}</td>
+                            <td className="py-1 pr-2 whitespace-nowrap">{formatCurrency(b.unitPrice)}</td>
+                            <td className="py-1 pr-2" />
+                            <td className="py-1 pr-2 whitespace-nowrap">{formatCurrency(b.quantity * b.unitPrice)}</td>
+                            <td className="py-1" />
+                          </tr>
+                        ))}
+                      </Fragment>
+                    );
+                  })}
                 </tbody>
               </table>
               <p className="mt-2 text-[11px] text-muted-foreground">

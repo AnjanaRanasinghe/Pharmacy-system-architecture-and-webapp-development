@@ -62,9 +62,8 @@ export const salesService = {
       // Resolve each product to its FEFO batch allocation before writing anything,
       // so an out-of-stock line fails the whole sale before any stock is touched.
       const lineAllocations: {
-        unitPrice: number;
         discountPercent: number;
-        allocations: { batchId: string; quantity: number }[];
+        allocations: { batchId: string; quantity: number; unitPrice: number }[];
       }[] = [];
 
       for (const item of input.items) {
@@ -77,11 +76,15 @@ export const salesService = {
         });
 
         let remaining = item.quantity;
-        const allocations: { batchId: string; quantity: number }[] = [];
+        // Each batch charges its own sellingPrice (the price it was actually
+        // received at), not the product's shared shelf price — a batch received
+        // at a new price (e.g. a government price change) never retroactively
+        // changes what older, still-in-stock batches are charged.
+        const allocations: { batchId: string; quantity: number; unitPrice: number }[] = [];
         for (const batch of batches) {
           if (remaining <= 0) break;
           const take = Math.min(batch.quantityOnHand, remaining);
-          allocations.push({ batchId: batch.id, quantity: take });
+          allocations.push({ batchId: batch.id, quantity: take, unitPrice: Number(batch.sellingPrice) });
           remaining -= take;
         }
 
@@ -93,7 +96,6 @@ export const salesService = {
         }
 
         lineAllocations.push({
-          unitPrice: Number(product.sellingPrice),
           discountPercent: item.discountPercent ?? 0,
           allocations,
         });
@@ -101,12 +103,12 @@ export const salesService = {
 
       // Gross total, before any discount.
       const subtotalAmount = lineAllocations.reduce(
-        (sum, line) => sum + line.allocations.reduce((s, a) => s + a.quantity, 0) * line.unitPrice,
+        (sum, line) => sum + line.allocations.reduce((s, a) => s + a.quantity * a.unitPrice, 0),
         0
       );
       // Each item's own discount is applied first...
       const itemDiscountTotal = lineAllocations.reduce((sum, line) => {
-        const lineGross = line.allocations.reduce((s, a) => s + a.quantity, 0) * line.unitPrice;
+        const lineGross = line.allocations.reduce((s, a) => s + a.quantity * a.unitPrice, 0);
         return sum + round2(lineGross * (line.discountPercent / 100));
       }, 0);
       const afterItemDiscount = subtotalAmount - itemDiscountTotal;
@@ -145,7 +147,7 @@ export const salesService = {
               line.allocations.map((a) => ({
                 batchId: a.batchId,
                 quantity: a.quantity,
-                price: line.unitPrice,
+                price: a.unitPrice,
                 discountPercent: line.discountPercent,
               }))
             ),

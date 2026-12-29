@@ -125,10 +125,12 @@ export const purchasesService = {
             expiryDate: item.expiryDate,
             quantityOnHand: item.quantity,
             purchasePrice: item.purchasePrice,
+            sellingPrice: item.sellingPrice,
           },
         });
 
-        // Shelf price always reflects the most recently purchased selling price
+        // Shelf price is kept as a quick-reference display default, but checkout
+        // charges each batch's own sellingPrice (see sales.service.ts), not this.
         await tx.product.update({
           where: { id: item.productId },
           data: { sellingPrice: item.sellingPrice },

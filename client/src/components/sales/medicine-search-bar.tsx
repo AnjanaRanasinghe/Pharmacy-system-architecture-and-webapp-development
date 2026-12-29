@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { ProductInventoryRow } from "@/types/product";
 import { cn } from "@/lib/utils";
 import { matchesSearch } from "@/lib/utils/search";
+import { formatShortDate } from "@/lib/utils/date";
 
 interface MedicineSearchBarProps {
   medicines: ProductInventoryRow[];
@@ -105,8 +106,11 @@ export const MedicineSearchBar = forwardRef<HTMLInputElement, MedicineSearchBarP
                   <span className="font-medium">{m.name}</span>{" "}
                   <span className="text-muted-foreground">{m.brand}</span>
                 </span>
-                <span className="text-xs text-muted-foreground">
-                  {outOfStock ? "Out of stock" : `Stock: ${m.totalQuantity}`}
+                <span className="flex flex-col items-end text-xs text-muted-foreground">
+                  <span>{outOfStock ? "Out of stock" : `Stock: ${m.totalQuantity}`}</span>
+                  {!outOfStock && m.nearestExpiry && (
+                    <span>Exp: {formatShortDate(m.nearestExpiry)}</span>
+                  )}
                 </span>
               </button>
             );

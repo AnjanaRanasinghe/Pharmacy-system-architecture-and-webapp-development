@@ -59,12 +59,12 @@ export function Sidebar({ open, onClose }: SidebarProps) {
   const pathname = usePathname();
   const { settings } = useSettings();
   const navRef = useRef<HTMLElement>(null);
+  // Expanded by default (so sub-pages are visible right from first login) — the
+  // user can still collapse a group manually via its chevron.
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
     navItems.forEach((item) => {
-      if (item.children) {
-        initial[item.label] = item.children.some((c) => pathname.startsWith(c.href));
-      }
+      if (item.children) initial[item.label] = true;
     });
     return initial;
   });

@@ -13,7 +13,7 @@ export const suppliersService = {
   async getAll() {
     const suppliers = await prisma.supplier.findMany({
       include: { purchases: { select: { totalAmount: true } } },
-      orderBy: { createdAt: "asc" },
+      orderBy: { name: "asc" },
     });
     return suppliers.map((s) => ({
       id: s.id,

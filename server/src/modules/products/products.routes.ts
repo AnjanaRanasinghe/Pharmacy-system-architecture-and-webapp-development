@@ -10,6 +10,6 @@ productsRouter.get("/", asyncHandler(productsController.search));
 productsRouter.get("/inventory", asyncHandler(productsController.listInventory));
 productsRouter.get("/barcode/:code", asyncHandler(productsController.findByBarcode));
 productsRouter.post("/", asyncHandler(productsController.create));
-productsRouter.patch("/batches/:batchId", asyncHandler(productsController.updateBatchPrice));
+productsRouter.patch("/batches/:batchId", asyncHandler(productsController.updateBatch));
 productsRouter.put("/:id", asyncHandler(productsController.update));
 productsRouter.delete("/:id", asyncHandler(productsController.remove));

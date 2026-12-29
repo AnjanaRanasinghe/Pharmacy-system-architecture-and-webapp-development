@@ -101,12 +101,14 @@ export const productsService = {
   });
 },
 
-  async updateBatchPrice(batchId: string, data: { purchasePrice: number; sellingPrice: number }) {
+  async updateBatch(batchId: string, data: { batchNumber: string; expiryDate: string; sellingPrice: number }) {
     const batch = await prisma.stockBatch.findUnique({ where: { id: batchId } });
     if (!batch) throw new AppError("Batch not found", 404);
+    // Purchase price and quantity are never edited here — they reflect what was
+    // actually received, not something to retroactively change after the fact.
     return prisma.stockBatch.update({
       where: { id: batchId },
-      data: { purchasePrice: data.purchasePrice, sellingPrice: data.sellingPrice },
+      data: { batchNumber: data.batchNumber.trim(), expiryDate: new Date(data.expiryDate), sellingPrice: data.sellingPrice },
     });
   },
 

@@ -17,6 +17,7 @@ import { AlertTriangle, Barcode, ChevronDown, ChevronRight, Pencil, Trash2 } fro
 export interface BatchEditContext {
   batchId: string;
   batchNumber: string;
+  expiryDate: string;
   purchasePrice: number;
   sellingPrice: number;
 }
@@ -264,13 +265,20 @@ function RowActions({
   onEdit: (medicine: ProductInventoryRow, batch?: BatchEditContext) => void;
   onDelete: (id: string) => void;
   barcode?: string;
-  batch?: { batchId: string; batchNumber: string | null; purchasePrice: number | null; sellingPrice: number | null };
+  batch?: {
+    batchId: string;
+    batchNumber: string | null;
+    expiryDate: string | null;
+    purchasePrice: number | null;
+    sellingPrice: number | null;
+  };
 }) {
   const batchContext: BatchEditContext | undefined =
     batch && batch.batchNumber !== null
       ? {
           batchId: batch.batchId,
           batchNumber: batch.batchNumber,
+          expiryDate: batch.expiryDate ?? "",
           purchasePrice: batch.purchasePrice ?? 0,
           sellingPrice: batch.sellingPrice ?? 0,
         }

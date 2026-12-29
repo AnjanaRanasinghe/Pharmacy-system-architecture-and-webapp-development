@@ -12,10 +12,12 @@ import { useCategories } from "@/hooks/use-categories";
 import { productsApi } from "@/lib/api/products";
 import { Product } from "@/types/product";
 import { useFieldChainNav } from "@/hooks/use-field-chain-nav";
+import { toDateInputValue } from "@/lib/utils/date";
 
 interface BatchPriceContext {
   batchId: string;
   batchNumber: string;
+  expiryDate: string;
   purchasePrice: number;
   sellingPrice: number;
 }
@@ -41,12 +43,21 @@ export function ProductFormDialog({ open, onOpenChange, initialData, batchContex
   const [brand, setBrand] = useState("");
   const [barcode, setBarcode] = useState("");
   const [categoryId, setCategoryId] = useState("");
+  const [batchNumber, setBatchNumber] = useState("");
+  const [expiryDate, setExpiryDate] = useState("");
   const [sellingPrice, setSellingPrice] = useState("");
   const [reorderLevel, setReorderLevel] = useState("20");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  // 0 name, 1 brand, 2 barcode, 3 category, 4 sellingPrice, 5 reorderLevel, 6 submit button.
-  const { registerRef, handleKeyDown } = useFieldChainNav(7, [[0], [1], [2], [3], [4, 5]]);
+  // Without a batch: 0 name, 1 brand, 2 barcode, 3 category, 4 sellingPrice, 5 reorderLevel, 6 submit.
+  // With a batch: 0 name, 1 brand, 2 barcode, 3 category, 4 batchNumber, 5 expiryDate,
+  // 6 sellingPrice, 7 reorderLevel, 8 submit.
+  const fieldCount = batchContext ? 9 : 7;
+  const fieldGrid = batchContext ? [[0], [1], [2], [3], [4, 5], [6, 7]] : [[0], [1], [2], [3], [4, 5]];
+  const { registerRef, handleKeyDown } = useFieldChainNav(fieldCount, fieldGrid);
+  const sellingPriceIndex = batchContext ? 6 : 4;
+  const reorderLevelIndex = batchContext ? 7 : 5;
+  const submitIndex = batchContext ? 8 : 6;
 
   useEffect(() => {
     if (!open || !initialData) return;
@@ -54,6 +65,8 @@ export function ProductFormDialog({ open, onOpenChange, initialData, batchContex
     setBrand(initialData.brand);
     setBarcode(initialData.barcode || "");
     setCategoryId(initialData.categoryId);
+    setBatchNumber(batchContext?.batchNumber ?? "");
+    setExpiryDate(batchContext?.expiryDate ? toDateInputValue(new Date(batchContext.expiryDate)) : "");
     setSellingPrice(String(batchContext ? batchContext.sellingPrice : initialData.sellingPrice));
     setReorderLevel(String(initialData.reorderLevel ?? 20));
     setError(null);
@@ -63,6 +76,10 @@ export function ProductFormDialog({ open, onOpenChange, initialData, batchContex
     if (!initialData) return;
     if (!name.trim() || !categoryId || !sellingPrice) {
       setError("Name, category, and selling price are required.");
+      return;
+    }
+    if (batchContext && (!batchNumber.trim() || !expiryDate)) {
+      setError("Batch number and expiry date are required.");
       return;
     }
     setSubmitting(true);
@@ -81,8 +98,9 @@ export function ProductFormDialog({ open, onOpenChange, initialData, batchContex
       };
       const saved = await productsApi.update(initialData.id, payload);
       if (batchContext) {
-        await productsApi.updateBatchPrice(batchContext.batchId, {
-          purchasePrice: batchContext.purchasePrice,
+        await productsApi.updateBatch(batchContext.batchId, {
+          batchNumber: batchNumber.trim(),
+          expiryDate,
           sellingPrice: Number(sellingPrice),
         });
       }
@@ -102,7 +120,7 @@ export function ProductFormDialog({ open, onOpenChange, initialData, batchContex
           <DialogTitle>Edit medicine</DialogTitle>
           <DialogDescription>
             {batchContext
-              ? `Update this product's details — selling price below is for batch ${batchContext.batchNumber} only.`
+              ? "Update this product's details. The batch fields below apply to this shipment only — quantity and purchase price aren't editable here."
               : "Update this product's details"}
           </DialogDescription>
         </DialogHeader>
@@ -128,14 +146,40 @@ export function ProductFormDialog({ open, onOpenChange, initialData, batchContex
               registerRef={registerRef(3)} onChainKeyDown={handleKeyDown(3)}
             />
           </div>
+
+          {batchContext && (
+            <div className="space-y-4 border-t pt-4">
+              <p className="text-xs font-medium text-muted-foreground">This batch</p>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label>Batch #</Label>
+                  <Input ref={registerRef(4)} value={batchNumber} onChange={(e) => setBatchNumber(e.target.value)} onKeyDown={handleKeyDown(4)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Expiry date</Label>
+                  <Input
+                    ref={registerRef(5)} type="date" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)}
+                    onKeyDown={handleKeyDown(5, { allowArrows: false })}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label>Selling price (Rs.)</Label>
-              <Input ref={registerRef(4)} type="number" step="0.01" value={sellingPrice} onChange={(e) => setSellingPrice(e.target.value)} onKeyDown={handleKeyDown(4)} />
+              <Input
+                ref={registerRef(sellingPriceIndex)} type="number" step="0.01"
+                value={sellingPrice} onChange={(e) => setSellingPrice(e.target.value)} onKeyDown={handleKeyDown(sellingPriceIndex)}
+              />
             </div>
             <div className="space-y-1.5">
               <Label>Reorder level</Label>
-              <Input ref={registerRef(5)} type="number" min={0} value={reorderLevel} onChange={(e) => setReorderLevel(e.target.value)} onKeyDown={handleKeyDown(5)} />
+              <Input
+                ref={registerRef(reorderLevelIndex)} type="number" min={0}
+                value={reorderLevel} onChange={(e) => setReorderLevel(e.target.value)} onKeyDown={handleKeyDown(reorderLevelIndex)}
+              />
             </div>
           </div>
         </div>
@@ -144,7 +188,7 @@ export function ProductFormDialog({ open, onOpenChange, initialData, batchContex
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>Cancel</Button>
-          <Button ref={registerRef(6)} onClick={handleSubmit} onKeyDown={handleKeyDown(6)} disabled={submitting}>
+          <Button ref={registerRef(submitIndex)} onClick={handleSubmit} onKeyDown={handleKeyDown(submitIndex)} disabled={submitting}>
             {submitting ? "Saving..." : "Save changes"}
           </Button>
         </DialogFooter>

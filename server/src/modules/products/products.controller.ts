@@ -3,8 +3,9 @@ import { z } from "zod";
 import { productsService } from "./products.service";
 import { serializeDecimals } from "../../common/utils/serialize-decimals";
 
-const batchPriceSchema = z.object({
-  purchasePrice: z.number().nonnegative(),
+const batchUpdateSchema = z.object({
+  batchNumber: z.string().min(1, "Batch number is required"),
+  expiryDate: z.string().min(1, "Expiry date is required"),
   sellingPrice: z.number().nonnegative(),
 });
 
@@ -41,10 +42,10 @@ export const productsController = {
     res.json(await productsService.listWithStock());
   },
 
-  async updateBatchPrice(req: Request, res: Response) {
-    const parsed = batchPriceSchema.safeParse(req.body);
+  async updateBatch(req: Request, res: Response) {
+    const parsed = batchUpdateSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
-    res.json(serializeDecimals(await productsService.updateBatchPrice(String(req.params.batchId), parsed.data)));
+    res.json(serializeDecimals(await productsService.updateBatch(String(req.params.batchId), parsed.data)));
   },
 
   async update(req: Request, res: Response) {

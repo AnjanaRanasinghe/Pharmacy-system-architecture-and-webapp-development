@@ -30,7 +30,7 @@ export function Topbar({ sidebarOpen, onMenuClick }: TopbarProps) {
   }
 
   return (
-    <header className="flex items-center justify-between border-b bg-white px-4 py-4 sm:px-8 print:hidden">
+    <header className="flex items-center justify-between border-b-2 border-blue-100 bg-white px-4 py-5 sm:px-8 print:hidden">
       <div className="flex items-center gap-3">
         <button
           aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}

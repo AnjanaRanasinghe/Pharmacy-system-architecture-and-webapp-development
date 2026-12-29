@@ -144,12 +144,12 @@ export function Sidebar({ open, onClose }: SidebarProps) {
 
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex shrink-0 flex-col overflow-hidden border-r bg-white transition-all duration-300 ease-in-out print:hidden",
+          "fixed inset-y-0 left-0 z-50 flex shrink-0 flex-col overflow-hidden border-r-2 border-blue-100 bg-white transition-all duration-300 ease-in-out print:hidden",
           "lg:static lg:z-auto",
           open ? "w-64 translate-x-0" : "w-64 -translate-x-full lg:w-0 lg:translate-x-0 lg:border-r-0"
         )}
       >
-        <div className="flex w-64 items-center gap-2 border-b px-6 py-5">
+        <div className="flex w-64 items-center gap-2 border-b-2 border-blue-100 px-6 py-5">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white">
             <Pill className="h-5 w-5" />
           </div>
